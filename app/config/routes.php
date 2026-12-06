@@ -5,6 +5,7 @@
  *
  * @var \flight\net\Router $router
  * @var \flight\Engine<object> $app
+ * @var \flight\Session $session
  * @var \App\Utils\Config $config
  */
 
@@ -13,9 +14,28 @@ use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
+use App\Controller\AuthController;
+use App\Middleware\AuthMiddleware;
+use flight\Session;
 
-$router->group('', function (Router $router) use ($config) {
+$router->group('', function (Router $router) use ($config, $session) {
     $router->get('/', [HomeController::class, 'index']);
+
+    // Authentification
+    $router->get('/login',     [AuthController::class, 'showLogin']);
+    $router->post('/login',    [AuthController::class, 'login']);
+    $router->get('/register',  [AuthController::class, 'showRegister']);
+    $router->post('/register', [AuthController::class, 'register']);
+    $router->post('/logout',   [AuthController::class, 'logout']);
+
+$router->get('/test-session', function () use ($session) {
+    $count = (int) $session->get('test_session_counter', 0) + 1;
+    $session->set('test_session_counter', $count);
+    $session->commit();
+
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'compteur : ' . $count . "\n";
+});
 
     $router->get('/test-db', function () {
         $db = Flight::db();

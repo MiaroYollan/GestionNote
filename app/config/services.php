@@ -22,8 +22,6 @@ use flight\debug\tracy\TracyExtensionLoader;
 use flight\Engine;
 use flight\Session;
 use Tracy\Debugger;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
@@ -63,38 +61,28 @@ if (DatabaseFactory::isEnabled($config)) {
 }
 
 // ---------------------------------------------------------------------------
-// Twig
+// Native PHP views
 // ---------------------------------------------------------------------------
-$viewsPath = $projectRoot . $ds . 'app' . $ds . 'views';
-$twigCache = $projectRoot . $ds . 'app' . $ds . 'cache' . $ds . 'twig';
-if (!is_dir($twigCache)) {
-    mkdir($twigCache, 0775, true);
-}
-
-$loader = new FilesystemLoader($viewsPath);
-$twig = new Environment($loader, [
-    'cache' => $config->isDebug() ? false : $twigCache,
-    'debug' => $config->isDebug(),
-    'auto_reload' => $config->isDebug(),
+$app->view()->set([
+    'csp_nonce' => $nonce,
+    'base_url' => $config->baseUrl(),
 ]);
-
-$twig->addGlobal('csp_nonce', $nonce);
-$twig->addGlobal('app_env', $config->env());
-// Always trailing slash so {{ base_url }}posts joins correctly under subpaths
-$twig->addGlobal('base_url', $config->baseUrl());
-
-// Map Flight render → Twig (single documented view path)
-$app->map('render', function (string $template, array $data = []) use ($app, $twig) {
-    // Allow "welcome" or "welcome.twig"
-    if (substr($template, -5) !== '.twig') {
-        $template .= '.twig';
-    }
-    $app->response()->write($twig->render($template, $data));
-});
 
 // ---------------------------------------------------------------------------
 // Session (flightphp/session)
 // ---------------------------------------------------------------------------
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+session_name('notes_session');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => !empty($_SERVER['HTTPS']),
+]);
+
 $sessionOptions = [
     'prefix' => (string) $config->get('session.prefix', 'flight_sess_'),
     'auto_commit' => true,
@@ -118,7 +106,6 @@ $container = new Dice();
 $substitutions = [
     Engine::class => $app,
     Config::class => $config,
-    Environment::class => $twig,
     Session::class => $session,
 ];
 
@@ -132,7 +119,6 @@ $container = $container->addRule('*', [
 
 // Shared rules for classes resolved by name (belt + suspenders)
 $container = $container->addRule(Config::class, ['shared' => true]);
-$container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
