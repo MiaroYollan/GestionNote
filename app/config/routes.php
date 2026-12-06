@@ -12,7 +12,6 @@ use App\Controller\HomeController;
 use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
-use flight\database\SimplePdo;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
@@ -21,12 +20,12 @@ $router->group('', function (Router $router) use ($config) {
     $router->get('/test-db', function () {
         $db = Flight::db();
 
-        $result = $db->runQuery('SELECT sqlite_version() AS version');
+        $row = $db->fetchRow('SELECT sqlite_version() AS version');
 
-        return json_encode([
+        Flight::json([
             'success' => true,
             'message' => 'Connexion SQLite réussie',
-            'version' => $result[0]['version']
+            'version' => $row['version'],
         ]);
     });
 
