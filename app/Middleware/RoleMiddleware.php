@@ -1,0 +1,35 @@
+<?php 
+declare(strict_types=1);
+
+namespace App\Middleware;
+
+use flight\Engine;
+use flight\Session;
+
+abstract class RoleMiddleware
+{
+    protected Engine $app;
+    protected Session $session;
+
+    public function __construct(Engine $app, Session $session)
+    {
+        $this->app = $app;
+        $this->session = $session;
+    }
+
+    abstract protected function roles(): array;
+
+    public function before(): void
+    {
+        $user = $this->session->get('user');
+
+        if (!is_array($user)) {
+            $this->app->redirect('/login');
+            exit;
+        }
+
+        if (!in_array($user['role'] ?? '', $this->roles(), true)) {
+            $this->app->halt(403, 'Accès refusé.');
+        }
+    }
+}

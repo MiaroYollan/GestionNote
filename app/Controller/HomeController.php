@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Utils\Config;
 use flight\Engine;
+USE flight\Session;
 
 /**
  * Welcome page controller — canonical controller example for the skeleton.
@@ -14,27 +15,22 @@ use flight\Engine;
  */
 class HomeController
 {
-    /** @var Engine<object> */
-    private $app;
-
-    /** @var Config */
-    private $config;
-
-    /**
-     * @param Engine<object> $app
-     */
-    public function __construct(Engine $app, Config $config)
-    {
-        $this->app = $app;
-        $this->config = $config;
+    public function __construct(
+        private Engine $app,
+        private Session $session,
+    ) {
     }
-
     public function index(): void
     {
-        $this->app->render('welcome', [
-            'message' => 'You are gonna do great things!',
-            'env' => $this->config->env(),
-            'debug' => $this->config->isDebug(),
+        $csrf = $this->session->get('csrf');
+        if (!is_string($csrf)) {
+            $csrf = bin2hex(random_bytes(32));
+            $this->session->set('csrf', $csrf);
+        }
+
+        $this->app->render('dashboard', [
+            'user' => $this->session->get('user'),
+            'csrf' => $csrf,
         ]);
     }
 }
