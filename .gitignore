@@ -3,7 +3,7 @@
 /.vscode/
 /.vagrant/
 /.runway-creds.json
-/database.sqlite
+/database/database.sqlite
 /app/cache/*
 !/app/cache/.gitkeep
 /app/log/*
