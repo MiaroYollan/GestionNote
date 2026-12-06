@@ -4,25 +4,33 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use Flight;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\Session;
 
 final class AuthController
 {
     private const MAX_TENTATIVES = 5;
 
+    public function __construct(
+        private Engine $app,
+        private SimplePdo $db,
+        private Session $session,
+    ) {
+    }
     // ---------- Connexion ----------
     public function showLogin(): void
     {
-        if (isset($_SESSION['user'])) {
-            Flight::redirect('/');
+        if (is_array($this->session->get('user'))) {
+            $this->app->redirect('/');
             return;
         }
-        Flight::render('auth/login', ['csrf' => $this->csrf(), 'error' => null, 'old' => ['email' => '']]);
+        $this->app->render('auth/login', ['csrf' => $this->csrf(), 'error' => null, 'old' => ['email' => '']]);
     }
 
     public function login(): void
     {
-        $data  = Flight::request()->data;
+        $data  = $this->app->request()->data;
         $email = strtolower(trim((string) ($data->email ?? '')));
         $pass  = (string) ($data->password ?? '');
 
@@ -31,7 +39,7 @@ final class AuthController
             return;
         }
 
-        $db   = Flight::db();
+        $db   = $this->db;
         $user = $db->fetchRow(
             'SELECT u.*, r.nom AS role FROM utilisateurs u
              JOIN roles r ON r.id = u.role_id
@@ -70,20 +78,20 @@ final class AuthController
             [$user['id']]
         );
 
-        session_regenerate_id(true);   // évite la fixation de session
-        $_SESSION['user'] = [
+        $this->session->regenerate(true);
+        $this->session->set('user', [
             'id'    => (int) $user['id'],
             'email' => $user['email'],
             'role'  => $user['role'],  // lu en base, jamais envoyé par le client
-        ];
+        ]);
 
-        Flight::redirect('/');
+        $this->app->redirect('/');
     }
 
     // ---------- Inscription ----------
     public function showRegister(): void
     {
-        Flight::render('auth/register', [
+        $this->app->render('auth/register', [
             'csrf' => $this->csrf(),
             'errors' => [],
             'old'  => ['nom' => '', 'prenom' => '', 'email' => ''],
@@ -92,7 +100,7 @@ final class AuthController
 
     public function register(): void
     {
-        $data   = Flight::request()->data;
+        $data   = $this->app->request()->data;
         $old    = [
             'nom'    => trim((string) ($data->nom ?? '')),
             'prenom' => trim((string) ($data->prenom ?? '')),
@@ -109,7 +117,7 @@ final class AuthController
         if ($pass !== $confirm)                               $errors[] = 'Les mots de passe ne correspondent pas.';
 
         if (!$errors) {
-            $db = Flight::db();
+            $db = $this->db;
             try {
                 $db->beginTransaction();
 
@@ -131,43 +139,49 @@ final class AuthController
                 $db->commit();
             } catch (\PDOException $e) {
                 if ($db->inTransaction()) $db->rollBack();
-                $errors[] = str_contains($e->getMessage(), 'UNIQUE')
+                $errors[] = strpos($e->getMessage(), 'UNIQUE') !== false
                     ? 'Impossible de créer ce compte avec cette adresse.'
                     : 'Une erreur est survenue, veuillez réessayer.';
             }
         }
 
         if ($errors) {
-            Flight::render('auth/register', ['csrf' => $this->csrf(), 'errors' => $errors, 'old' => $old]);
+            $this->app->render('auth/register', ['csrf' => $this->csrf(), 'errors' => $errors, 'old' => $old]);
             return;
         }
 
-        Flight::redirect('/login');
+        $this->app->redirect('/login');
     }
 
     // ---------- Déconnexion ----------
     public function logout(): void
     {
-        if ($this->checkCsrf((string) (Flight::request()->data->csrf ?? ''))) {
-            $_SESSION = [];
-            session_destroy();
+        if ($this->checkCsrf((string) ($this->app->request()->data->csrf ?? ''))) {
+            $this->session->clear();
+            $this->session->commit();
         }
-        Flight::redirect('/login');
+        $this->app->redirect('/login');
     }
 
     // ---------- Outils privés ----------
     private function loginError(string $msg, string $email): void
     {
-        Flight::render('auth/login', ['csrf' => $this->csrf(), 'error' => $msg, 'old' => ['email' => $email]]);
+        $this->app->render('auth/login', ['csrf' => $this->csrf(), 'error' => $msg, 'old' => ['email' => $email]]);
     }
 
     private function csrf(): string
     {
-        return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+        $token = $this->session->get('csrf');
+        if (!is_string($token)) {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set('csrf', $token);
+        }
+        return $token;
     }
 
     private function checkCsrf(string $token): bool
     {
-        return isset($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
+        $storedToken = $this->session->get('csrf');
+        return is_string($storedToken) && hash_equals($storedToken, $token);
     }
 }

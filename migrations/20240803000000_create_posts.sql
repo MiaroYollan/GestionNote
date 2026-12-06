@@ -10,4 +10,4 @@ CREATE TABLE IF NOT EXISTS posts (
 
 INSERT INTO posts (title, content, created_at, updated_at) VALUES
     ('Hello Flight', 'Your first post from the skeleton migration.', datetime('now'), datetime('now')),
-    ('Build something great', 'Inject SimplePdo, use ActiveRecord, render with Twig.', datetime('now'), datetime('now'));
+    ('Build something great', 'Inject SimplePdo, use ActiveRecord, render with PHP views.', datetime('now'), datetime('now'));
