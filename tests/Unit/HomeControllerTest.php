@@ -4,40 +4,56 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Utils\Config;
 use App\Controller\HomeController;
 use flight\Engine;
+use flight\Session;
 use PHPUnit\Framework\TestCase;
 
 class HomeControllerTest extends TestCase
 {
-    public function testIndexRendersWelcomeViaEngine(): void
+    public function testIndexRedirectsGuestToLogin(): void
     {
-        // render() is a mapped Engine method (via __call), not a real method
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render'])
+            ->addMethods(['redirect'])
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
             ->getMock();
 
         $app->expects($this->once())
-            ->method('render')
-            ->with(
-                'welcome',
-                $this->callback(static function (array $data): bool {
-                    return isset($data['message'], $data['env'], $data['debug'])
-                        && $data['env'] === 'testing'
-                        && $data['debug'] === true;
-                })
-            );
+            ->method('redirect')
+            ->with('/login');
+        $session->expects($this->once())
+            ->method('get')
+            ->with('user')
+            ->willReturn(null);
 
-        $config = new Config([
-            'app' => [
-                'env' => 'testing',
-                'debug' => true,
-            ],
-        ]);
+        $controller = new HomeController($app, $session);
+        $controller->index();
+    }
 
-        $controller = new HomeController($app, $config);
+    public function testIndexRedirectsAuthenticatedUserToDashboard(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['redirect'])
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->getMock();
+
+        $app->expects($this->once())
+            ->method('redirect')
+            ->with('/dashboard');
+        $session->expects($this->once())
+            ->method('get')
+            ->with('user')
+            ->willReturn(['id' => 1, 'email' => 'user@example.test', 'role' => 'eleve']);
+
+        $controller = new HomeController($app, $session);
         $controller->index();
     }
 }

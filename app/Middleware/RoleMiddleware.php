@@ -19,7 +19,8 @@ abstract class RoleMiddleware
 
     abstract protected function roles(): array;
 
-    public function before(): void
+    /** @param array<string, mixed> $params */
+    public function before(array $params): void
     {
         $user = $this->session->get('user');
 

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Utils\Config;
 use flight\Engine;
-USE flight\Session;
+use flight\Session;
 
 /**
  * Welcome page controller — canonical controller example for the skeleton.
@@ -22,15 +21,11 @@ class HomeController
     }
     public function index(): void
     {
-        $csrf = $this->session->get('csrf');
-        if (!is_string($csrf)) {
-            $csrf = bin2hex(random_bytes(32));
-            $this->session->set('csrf', $csrf);
+        if (!is_array($this->session->get('user'))) {
+            $this->app->redirect('/login');
+            return;
         }
 
-        $this->app->render('dashboard', [
-            'user' => $this->session->get('user'),
-            'csrf' => $csrf,
-        ]);
+        $this->app->redirect('/dashboard');
     }
 }

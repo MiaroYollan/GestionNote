@@ -85,7 +85,7 @@ final class AuthController
             'role'  => $user['role'],  // lu en base, jamais envoyé par le client
         ]);
 
-        $this->app->redirect('/');
+        $this->app->redirect('/dashboard');
     }
 
     // ---------- Inscription ----------
