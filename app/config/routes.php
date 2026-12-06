@@ -8,37 +8,81 @@
  * @var \App\Utils\Config $config
  */
 
-use flight\net\Router;
 use App\Controller\AuthController;
-use App\Middleware\AuthMiddleware;
+use App\Controller\DashboardController;
 use App\Controller\EleveController;
+use App\Controller\HomeController;
+use App\Controller\PostController;
 use App\Middleware\AdminMiddleware;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\EleveMiddleware;
+use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\StaffMiddleware;
+use App\Utils\DatabaseFactory;
+use flight\net\Router;
 
-// Dans votre groupe principal (celui qui a SecurityHeadersMiddleware) :
+$router->group('', function (Router $router) use ($config, $app) {
 
-// Pages publiques
-$router->get('/login',     [AuthController::class, 'showLogin']);
-$router->post('/login',    [AuthController::class, 'login']);
-$router->get('/register',  [AuthController::class, 'showRegister']);
-$router->post('/register', [AuthController::class, 'register']);
+    // ------------------------------------------------------------
+    // 1. PAGES PUBLIQUES
+    // ------------------------------------------------------------
+    $router->get('/', [HomeController::class, 'index']);
 
-// Pages réservées aux connectés
-$router->group('', function (Router $router) {
+    $router->get('/login',     [AuthController::class, 'showLogin']);
+    $router->post('/login',    [AuthController::class, 'login']);
+    $router->get('/register',  [AuthController::class, 'showRegister']);
+    $router->post('/register', [AuthController::class, 'register']);
 
-    $router->post('/logout', [AuthController::class, 'logout']);
+    // Évite l'erreur « favicon » dans la console
+    $router->get('/favicon.ico', function () use ($app) {
+        $app->response()->status(204)->send();
+    });
 
-    // Droits vérifiés dans le contrôleur (propriété des données)
-    $router->get('/eleves/@id:[0-9]+', [EleveController::class, 'show']);
+    // ------------------------------------------------------------
+    // 2. PAGES RÉSERVÉES AUX UTILISATEURS CONNECTÉS
+    // ------------------------------------------------------------
+    $router->group('', function (Router $router) {
 
-    // Réservé aux professeurs et admins
-    $router->group('/saisie', function (Router $router) {
-        // $router->get('/evaluations', ...);   // étape 6
-    }, [StaffMiddleware::class]);
+        $router->post('/logout',   [AuthController::class, 'logout']);
+        $router->get('/dashboard', [DashboardController::class, 'index']);
 
-    // Réservé aux admins
-    $router->group('/admin', function (Router $router) {
-        // $router->get('/utilisateurs', ...);
-    }, [AdminMiddleware::class]);
+        // Fiche d'un élève : le droit est vérifié dans le contrôleur (AccessPolicy)
+        // Élève = sa propre fiche, professeur = ses classes, admin = tout
+        $router->get('/eleves/@id:[0-9]+', [EleveController::class, 'show']);
 
-}, [AuthMiddleware::class]);
+        // --- Réservé aux ÉLÈVES ---
+        $router->group('', function (Router $router) {
+            $router->get('/mes-notes', [DashboardController::class, 'mesNotes']);
+        }, [EleveMiddleware::class]);
+
+        // --- Réservé aux PROFESSEURS et ADMINS ---
+        $router->group('/saisie', function (Router $router) {
+            $router->get('/evaluations', function () {
+                echo 'Espace de saisie (professeurs et admins)';
+            });
+        }, [StaffMiddleware::class]);
+
+        // --- Réservé aux ADMINS ---
+        $router->group('/admin', function (Router $router) {
+            // Routes de test, à remplacer par la vraie administration
+            $router->get('/utilisateurs', function () {
+                echo 'Espace administration';
+            });
+        }, [AdminMiddleware::class]);
+
+    }, [AuthMiddleware::class]);
+
+    // ------------------------------------------------------------
+    // 3. DÉMO POSTS (seulement si la base est activée)
+    // ------------------------------------------------------------
+    if (DatabaseFactory::isEnabled($config)) {
+        $router->get('/posts', [PostController::class, 'index']);
+        $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+
+        $router->group('/api', function (Router $router) {
+            $router->get('/posts', [PostController::class, 'apiIndex']);
+            $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
+        });
+    }
+
+}, [SecurityHeadersMiddleware::class]);

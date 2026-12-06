@@ -3,14 +3,31 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
-use Flight;
+use flight\Engine;
+use flight\Session;
 
 final class AuthMiddleware
 {
-    public function before(): void
+    /** @var Engine<object> */
+    private $app;
+
+    /** @var Session */
+    private $session;
+
+    /**
+     * @param Engine<object> $app
+     */
+    public function __construct(Engine $app, Session $session)
     {
-        if (!isset($_SESSION['user'])) {
-            Flight::redirect('/login');
+        $this->app = $app;
+        $this->session = $session;
+    }
+
+    /** @param array<string, mixed> $params */
+    public function before(array $params): void
+    {
+        if (!is_array($this->session->get('user'))) {
+            $this->app->redirect('/login');
             exit;
         }
     }
