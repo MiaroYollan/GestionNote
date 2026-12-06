@@ -8,28 +8,73 @@
  * @var \App\Utils\Config $config
  */
 
+use App\Controller\AuthController;
+use App\Controller\DashboardController;
+use App\Controller\EleveController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Middleware\AdminMiddleware;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\EleveMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\StaffMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
-$router->group('', function (Router $router) use ($config) {
+$router->group('', function (Router $router) use ($config, $app) {
+
+    // ------------------------------------------------------------
+    // 1. PAGES PUBLIQUES
+    // ------------------------------------------------------------
     $router->get('/', [HomeController::class, 'index']);
 
-    $router->get('/test-db', function () {
-        $db = Flight::db();
+    $router->get('/login',     [AuthController::class, 'showLogin']);
+    $router->post('/login',    [AuthController::class, 'login']);
+    $router->get('/register',  [AuthController::class, 'showRegister']);
+    $router->post('/register', [AuthController::class, 'register']);
 
-        $row = $db->fetchRow('SELECT sqlite_version() AS version');
-
-        Flight::json([
-            'success' => true,
-            'message' => 'Connexion SQLite réussie',
-            'version' => $row['version'],
-        ]);
+    // Évite l'erreur « favicon » dans la console
+    $router->get('/favicon.ico', function () use ($app) {
+        $app->response()->status(204)->send();
     });
 
-    // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
+    // ------------------------------------------------------------
+    // 2. PAGES RÉSERVÉES AUX UTILISATEURS CONNECTÉS
+    // ------------------------------------------------------------
+    $router->group('', function (Router $router) {
+
+        $router->post('/logout',   [AuthController::class, 'logout']);
+        $router->get('/dashboard', [DashboardController::class, 'index']);
+
+        // Fiche d'un élève : le droit est vérifié dans le contrôleur (AccessPolicy)
+        // Élève = sa propre fiche, professeur = ses classes, admin = tout
+        $router->get('/eleves/@id:[0-9]+', [EleveController::class, 'show']);
+
+        // --- Réservé aux ÉLÈVES ---
+        $router->group('', function (Router $router) {
+            $router->get('/mes-notes', [DashboardController::class, 'mesNotes']);
+        }, [EleveMiddleware::class]);
+
+        // --- Réservé aux PROFESSEURS et ADMINS ---
+        $router->group('/saisie', function (Router $router) {
+            $router->get('/evaluations', function () {
+                echo 'Espace de saisie (professeurs et admins)';
+            });
+        }, [StaffMiddleware::class]);
+
+        // --- Réservé aux ADMINS ---
+        $router->group('/admin', function (Router $router) {
+            // Routes de test, à remplacer par la vraie administration
+            $router->get('/utilisateurs', function () {
+                echo 'Espace administration';
+            });
+        }, [AdminMiddleware::class]);
+
+    }, [AuthMiddleware::class]);
+
+    // ------------------------------------------------------------
+    // 3. DÉMO POSTS (seulement si la base est activée)
+    // ------------------------------------------------------------
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
@@ -39,4 +84,5 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);
         });
     }
+
 }, [SecurityHeadersMiddleware::class]);

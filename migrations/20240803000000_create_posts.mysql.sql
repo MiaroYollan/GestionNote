@@ -11,4 +11,4 @@ CREATE TABLE IF NOT EXISTS `posts` (
 
 INSERT INTO `posts` (`title`, `content`, `created_at`, `updated_at`) VALUES
     ('Hello Flight', 'Your first post from the skeleton migration.', NOW(), NOW()),
-    ('Build something great', 'Inject SimplePdo, use ActiveRecord, render with Twig.', NOW(), NOW());
+    ('Build something great', 'Inject SimplePdo, use ActiveRecord, render with PHP views.', NOW(), NOW());
