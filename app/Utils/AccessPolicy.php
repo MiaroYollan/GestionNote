@@ -66,11 +66,15 @@ final class AccessPolicy
         if ($role === 'professeur') {
             $profId = $this->professeurIdOf($user);
             return $profId !== null && $this->exists(
-                'SELECT 1
+                "SELECT 1
                  FROM inscriptions i
                  JOIN enseignements e ON e.classe_id = i.classe_id
-                 WHERE i.eleve_id = ? AND e.professeur_id = ?
-                 LIMIT 1',
+                 JOIN eleves el ON el.id = i.eleve_id
+                 WHERE i.eleve_id = ?
+                   AND i.statut IN ('inscrit', 'redoublant')
+                   AND el.supprime_le IS NULL
+                   AND e.professeur_id = ?
+                 LIMIT 1",
                 [$eleveId, $profId]
             );
         }
@@ -116,7 +120,7 @@ final class AccessPolicy
 
         $role = $user['role'] ?? null;
         if ($role === 'admin') {
-            return true;
+            return $this->exists('SELECT 1 FROM classes WHERE id = ?', [$classeId]);
         }
 
         if ($role === 'professeur') {
@@ -136,6 +140,82 @@ final class AccessPolicy
         }
 
         return false;
+    }
+
+    /**
+     * Classes administrables par cet utilisateur.
+     *
+     * @return array<int, \flight\util\Collection>
+     */
+    public function classesFor(array $user): array
+    {
+        $role = $user['role'] ?? null;
+        if ($role === 'admin') {
+            return $this->db->fetchAll(
+                'SELECT c.id, c.nom, c.niveau
+                 FROM classes c
+                 ORDER BY c.nom'
+            );
+        }
+
+        if ($role !== 'professeur') {
+            return [];
+        }
+
+        $profId = $this->professeurIdOf($user);
+        if ($profId === null) {
+            return [];
+        }
+
+        return $this->db->fetchAll(
+            'SELECT DISTINCT c.id, c.nom, c.niveau
+             FROM classes c
+             JOIN enseignements e ON e.classe_id = c.id
+             WHERE e.professeur_id = ?
+             ORDER BY c.nom',
+            [$profId]
+        );
+    }
+
+    /**
+     * Admin : fiche existante. Professeur : élève actif de sa classe attribuée.
+     */
+    public function canManageEleve(array $user, int $eleveId, int $classeId): bool
+    {
+        if ($eleveId < 1 || $classeId < 1) {
+            return false;
+        }
+
+        $role = $user['role'] ?? null;
+        if ($role === 'admin') {
+            return $this->exists(
+                'SELECT 1
+                 FROM eleves el
+                 JOIN inscriptions i ON i.eleve_id = el.id
+                 WHERE el.id = ? AND el.supprime_le IS NULL AND i.classe_id = ?
+                 LIMIT 1',
+                [$eleveId, $classeId]
+            );
+        }
+
+        if ($role !== 'professeur') {
+            return false;
+        }
+
+        $profId = $this->professeurIdOf($user);
+        return $profId !== null && $this->exists(
+            "SELECT 1
+             FROM eleves el
+             JOIN inscriptions i ON i.eleve_id = el.id
+             JOIN enseignements e ON e.classe_id = i.classe_id
+             WHERE el.id = ?
+               AND el.supprime_le IS NULL
+               AND i.classe_id = ?
+               AND i.statut IN ('inscrit', 'redoublant')
+               AND e.professeur_id = ?
+             LIMIT 1",
+            [$eleveId, $classeId, $profId]
+        );
     }
 
     private function userIdOf(array $user): ?int

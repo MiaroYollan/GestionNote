@@ -70,6 +70,21 @@ class RouteAuthorizationTest extends TestCase
                 AuthMiddleware::class,
                 StaffMiddleware::class,
             ],
+            '/prof/classes' => [
+                SecurityHeadersMiddleware::class,
+                AuthMiddleware::class,
+                StaffMiddleware::class,
+            ],
+            '/prof/classes/@id:[0-9]+' => [
+                SecurityHeadersMiddleware::class,
+                AuthMiddleware::class,
+                StaffMiddleware::class,
+            ],
+            '/prof/eleves/@id:[0-9]+' => [
+                SecurityHeadersMiddleware::class,
+                AuthMiddleware::class,
+                StaffMiddleware::class,
+            ],
             '/admin/utilisateurs' => [
                 SecurityHeadersMiddleware::class,
                 AuthMiddleware::class,
@@ -95,6 +110,13 @@ class RouteAuthorizationTest extends TestCase
             [EleveController::class, 'show'],
             $routes['/eleves/@id:[0-9]+']->callback
         );
+
+        // L'espace professeur est en lecture seule : plus de création / modification / retrait d'élève.
+        foreach ($registeredRoutes as $route) {
+            if (strpos($route->pattern, '/prof/') === 0) {
+                self::assertNotContains('POST', $route->methods, $route->pattern);
+            }
+        }
     }
 
     public function testLoginAndRegistrationRemainPublic(): void

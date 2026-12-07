@@ -11,4 +11,3 @@ search?.addEventListener('input', () => {
         tr.hidden = q !== '' && !tr.dataset.search.includes(q);
     });
 });
-

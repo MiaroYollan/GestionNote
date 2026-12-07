@@ -61,9 +61,10 @@ class NoteController
             ->findAll();
 
         $csrf = $this->csrf();
+        $base = rtrim($this->app->request()->base, '/');
         $content = $this->app->view()->fetch('admin/noteEleve', [
             'notes' => $notes,
-            'base'  => rtrim($this->app->request()->base, '/'),
+            'base'  => $base,
         ]);
 
         $this->app->render('layout', [
@@ -72,6 +73,7 @@ class NoteController
             'user'    => $user,
             'content' => $content,
             'csrf'    => $csrf,
+            'base'    => $base,
         ]);
     }
 
