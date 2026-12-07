@@ -22,7 +22,7 @@ h1, h2, p { margin: 0; }
 ============================== */
 .app {
     display: grid;
-    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     min-height: 100vh;
 }
 
@@ -150,8 +150,15 @@ h1, h2, p { margin: 0; }
     letter-spacing: -0.01em;
 }
 
-.topbar__actions { margin-left: auto; }
+.topbar__actions { display: flex; align-items: center; gap: var(--space-5); margin-left: auto; }
 .topbar__burger { display: none; }
+
+.topbar__account { display: flex; align-items: center; gap: var(--space-4); }
+.topbar__identity { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.topbar__identity strong { max-width: 24ch; overflow: hidden; color: var(--text-primary); font-size: var(--font-sm); font-weight: var(--font-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.topbar__identity span { color: var(--text-muted); font-size: var(--font-xs); }
+.topbar__account form { margin: 0; }
+.topbar__account .btn { margin-top: 0; white-space: nowrap; }
 
 .icon-btn {
     display: grid;

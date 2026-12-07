@@ -3,7 +3,6 @@
  * @var array<string, mixed> $user
  * @var array<int, \flight\util\Collection> $moyennes
  * @var \flight\util\Collection|null $generale
- * @var string $csrf
  */
 ?>
 
@@ -16,10 +15,6 @@
                 <strong><?= htmlspecialchars((string) ($user['email'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
             </p>
         </div>
-        <form method="post" action="/logout">
-            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-            <button class="btn" type="submit">Se déconnecter</button>
-        </form>
     </div>
 
     <?php if (!empty($generale)): ?>

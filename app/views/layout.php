@@ -1,4 +1,12 @@
-<?php $base = rtrim(Flight::request()->base, '/'); ?>
+<?php
+/**
+ * @var string $content
+ * @var array<string, mixed> $user
+ * @var string $csrf
+ * @var string|null $title
+ */
+$base = rtrim(Flight::request()->base, '/');
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -15,9 +23,6 @@
 </head>
 <body>
 <div class="app" id="app">
-
-    <?php include __DIR__ . '/partials/sidebar.php'; ?>
-
     <div class="app__main">
         <?php include __DIR__ . '/partials/header.php'; ?>
 
@@ -29,8 +34,6 @@
 
         <?php include __DIR__ . '/partials/footer.php'; ?>
     </div>
-
-    <div class="overlay" id="overlay"></div>
 </div>
 
 <script src="<?= $base ?>/assets/js/app.js"></script>

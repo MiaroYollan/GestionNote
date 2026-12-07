@@ -141,7 +141,6 @@ final class DashboardController
             'user'     => $user,
             'moyennes' => $moyennes,
             'generale' => $generale,
-            'csrf'     => $csrf,
         ]);
 
         $this->app->render('layout', [
