@@ -426,6 +426,21 @@ INSERT INTO utilisateurs (email, mot_de_passe_hash, role_id, email_verifie) VALU
  ('miora@ecole.mg',   '$2b$12$PLACEHOLDER_E2', 3, 1),
  ('hery@ecole.mg',    '$2b$12$PLACEHOLDER_E3', 3, 1);
 
+-- Comptes supplémentaires pour tester la pagination du tableau de bord.
+INSERT INTO utilisateurs (email, mot_de_passe_hash, role_id, email_verifie) VALUES
+ ('test.eleve04@ecole.mg', '$2b$12$PLACEHOLDER_E4',  3, 1),
+ ('test.eleve05@ecole.mg', '$2b$12$PLACEHOLDER_E5',  3, 1),
+ ('test.eleve06@ecole.mg', '$2b$12$PLACEHOLDER_E6',  3, 1),
+ ('test.eleve07@ecole.mg', '$2b$12$PLACEHOLDER_E7',  3, 1),
+ ('test.eleve08@ecole.mg', '$2b$12$PLACEHOLDER_E8',  3, 1),
+ ('test.eleve09@ecole.mg', '$2b$12$PLACEHOLDER_E9',  3, 1),
+ ('test.eleve10@ecole.mg', '$2b$12$PLACEHOLDER_E10', 3, 1),
+ ('test.eleve11@ecole.mg', '$2b$12$PLACEHOLDER_E11', 3, 1),
+ ('test.eleve12@ecole.mg', '$2b$12$PLACEHOLDER_E12', 3, 1),
+ ('test.eleve13@ecole.mg', '$2b$12$PLACEHOLDER_E13', 3, 1),
+ ('test.eleve14@ecole.mg', '$2b$12$PLACEHOLDER_E14', 3, 1),
+ ('test.eleve15@ecole.mg', '$2b$12$PLACEHOLDER_E15', 3, 1);
+
 INSERT INTO professeurs (utilisateur_id, nom, prenom, specialite) VALUES
  (2, 'RAKOTO', 'Jean', 'Programmation'),
  (3, 'RABE',   'Lalao', 'Mathématiques');
@@ -435,6 +450,20 @@ INSERT INTO eleves (utilisateur_id, matricule, nom, prenom, date_naissance, sexe
  (5, 'ETU002', 'RAZAFY',       'Miora', '2004-07-25', 'F'),
  (6, 'ETU003', 'RANDRIA',      'Hery',  '2003-11-02', 'M');
 
+INSERT INTO eleves (utilisateur_id, matricule, nom, prenom, date_naissance, sexe) VALUES
+ (7, 'ETU004', 'RAKOTO',       'Aina',  '2004-01-14', 'F'),
+ (8, 'ETU005', 'RABE',         'Tojo',  '2003-09-08', 'M'),
+ (9, 'ETU006', 'ANDRIANA',     'Lina',  '2004-05-22', 'F'),
+ (10, 'ETU007', 'RAZANAKOTO',  'Mamy',  '2003-12-03', 'M'),
+ (11, 'ETU008', 'RANDRIAMBOA', 'Fara',  '2004-06-17', 'F'),
+ (12, 'ETU009', 'RAKOTOMANGA', 'Haja',  '2003-04-29', 'M'),
+ (13, 'ETU010', 'RABENJARA',   'Soa',   '2004-02-11', 'F'),
+ (14, 'ETU011', 'ANDRIATSILAVO','Kanto','2003-08-20', 'M'),
+ (15, 'ETU012', 'RAZAFINDRA',  'Noro',  '2004-10-06', 'F'),
+ (16, 'ETU013', 'RANDRIANASOLO','Tiana','2003-07-15', 'M'),
+ (17, 'ETU014', 'RAKOTONIRINA','Mialy', '2004-09-27', 'F'),
+ (18, 'ETU015', 'RAVELO',      'Feno',  '2003-03-31', 'M');
+
 INSERT INTO annees_scolaires (libelle, date_debut, date_fin, courante)
  VALUES ('2025-2026', '2025-10-01', '2026-07-31', 1);
 INSERT INTO periodes (annee_scolaire_id, libelle, date_debut, date_fin) VALUES
@@ -442,11 +471,27 @@ INSERT INTO periodes (annee_scolaire_id, libelle, date_debut, date_fin) VALUES
  (1, 'Semestre 2', '2026-03-01', '2026-07-31');
 INSERT INTO classes (annee_scolaire_id, nom, niveau) VALUES (1, 'L2 Informatique', 'L2');
 
-INSERT INTO matieres (code, nom) VALUES ('INFO201', 'Programmation web'), ('MATH201', 'Algèbre');
+INSERT INTO matieres (code, nom) VALUES
+ ('INFO201', 'Programmation web'),
+ ('MATH201', 'Algèbre');
+
+-- Matières supplémentaires réservées aux essais du détail des notes.
+INSERT INTO matieres (code, nom) VALUES
+ ('INFO202', 'Bases de données'),
+ ('INFO203', 'Réseaux informatiques');
 INSERT INTO enseignements (professeur_id, matiere_id, classe_id, coefficient) VALUES
  (1, 1, 1, 3),
  (2, 2, 1, 2);
+
+-- Enseignements des matières supplémentaires de test.
+INSERT INTO enseignements (professeur_id, matiere_id, classe_id, coefficient) VALUES
+ (1, 3, 1, 2),
+ (2, 4, 1, 2);
 INSERT INTO inscriptions (eleve_id, classe_id) VALUES (1,1), (2,1), (3,1);
+
+INSERT INTO inscriptions (eleve_id, classe_id) VALUES
+ (4,1), (5,1), (6,1), (7,1), (8,1), (9,1), (10,1), (11,1),
+ (12,1), (13,1), (14,1), (15,1);
 
 INSERT INTO evaluations (enseignement_id, periode_id, type_id, titre, date_evaluation, bareme, coefficient) VALUES
  (1, 1, 1, 'Devoir HTML/CSS',   '2025-11-10', 20, 1),
@@ -454,8 +499,31 @@ INSERT INTO evaluations (enseignement_id, periode_id, type_id, titre, date_evalu
  (2, 1, 1, 'Devoir matrices',   '2025-11-20', 10, 1),
  (2, 1, 2, 'Examen final',      '2026-01-20', 20, 2);
 
+-- Évaluations des matières supplémentaires de test.
+INSERT INTO evaluations (enseignement_id, periode_id, type_id, titre, date_evaluation, bareme, coefficient) VALUES
+ (3, 1, 1, 'Projet SQL',        '2025-12-05', 20, 1),
+ (4, 1, 1, 'Contrôle réseaux',  '2025-12-12', 10, 1);
+
 INSERT INTO notes (evaluation_id, inscription_id, valeur, absent, saisi_par) VALUES
  (1,1,15,0,2),(1,2,17,0,2),(1,3,9,0,2),
  (2,1,13,0,2),(2,2,16,0,2),(2,3,8,0,2),
  (3,1,7,0,3), (3,2,9,0,3), (3,3,4,0,3),
  (4,1,12,0,3),(4,2,18,0,3),(4,3,NULL,1,3);
+
+-- Notes supplémentaires des élèves de test (évaluation 1).
+INSERT INTO notes (evaluation_id, inscription_id, valeur, absent, saisi_par) VALUES
+ (1,4,14,0,2), (1,5,12,0,2), (1,6,18,0,2), (1,7,10,0,2),
+ (1,8,16,0,2), (1,9,13,0,2), (1,10,19,0,2), (1,11,11,0,2),
+ (1,12,8,0,2), (1,13,15,0,2), (1,14,17,0,2), (1,15,14,0,2);
+
+-- Notes de démonstration en bases de données (évaluation 5).
+INSERT INTO notes (evaluation_id, inscription_id, valeur, absent, saisi_par) VALUES
+ (5,1,16,0,2), (5,2,18,0,2), (5,3,12,0,2), (5,4,15,0,2), (5,5,14,0,2),
+ (5,6,19,0,2), (5,7,11,0,2), (5,8,17,0,2), (5,9,13,0,2), (5,10,20,0,2),
+ (5,11,10,0,2), (5,12,9,0,2), (5,13,16,0,2), (5,14,18,0,2), (5,15,15,0,2);
+
+-- Notes de démonstration en réseaux informatiques (évaluation 6, barème sur 10).
+INSERT INTO notes (evaluation_id, inscription_id, valeur, absent, saisi_par) VALUES
+ (6,1,8,0,3), (6,2,9,0,3), (6,3,6,0,3), (6,4,7,0,3), (6,5,8,0,3),
+ (6,6,10,0,3), (6,7,5,0,3), (6,8,9,0,3), (6,9,7,0,3), (6,10,10,0,3),
+ (6,11,6,0,3), (6,12,4,0,3), (6,13,8,0,3), (6,14,9,0,3), (6,15,7,0,3);

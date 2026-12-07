@@ -8,6 +8,7 @@ use App\Utils\AccessPolicy;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use App\Model\DashboardModel;
 
 final class DashboardController
 {
@@ -36,13 +37,20 @@ final class DashboardController
                 $this->app->render('dashboard/professeur', ['user' => $user, 'csrf' => $this->csrf()]);
                 break;
             default:
-                $this->app->render('dashboard/admin', ['user' => $user, 'csrf' => $this->csrf()]);
+                $this->dashboardAdmin($user);
         }
     }
 
     public function mesNotes(): void
     {
         $user = $this->session->get('user');
+        if (!is_array($user)) {
+            $this->app->redirect('/login');
+            return;
+        }
+        if (($user['role'] ?? null) !== 'eleve') {
+            $this->app->halt(403, 'Accès réservé aux élèves.');
+        }
 
         // L'identifiant de l'élève vient de la session, jamais de l'URL
         $eleveId = $this->policy->eleveIdOf($user);
@@ -58,9 +66,51 @@ final class DashboardController
             [$eleveId]
         );
 
-        $this->app->render('eleve/mes_notes', ['user' => $user, 'notes' => $notes]);
+        $csrf = $this->csrf();
+        $content = $this->app->view()->fetch('eleve/mes_note', [
+            'notes' => $notes,
+            'base'  => rtrim($this->app->request()->base, '/'),
+        ]);
+
+        $this->app->render('layout', [
+            'title'   => 'Mes notes',
+            'page'    => 'notes',
+            'user'    => $user,
+            'content' => $content,
+            'csrf'    => $csrf,
+        ]);
     }
 
+    /** @param array<string, mixed> $user */
+    private function dashboardAdmin(array $user): void
+    {
+        $model = new DashboardModel($this->db);
+        $perPage = 10;
+        $totalNotes = $model->getTotalMoyennes();
+        $totalPages = max(1, (int) ceil($totalNotes / $perPage));
+        $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
+        $page = is_int($requestedPage) ? max(1, $requestedPage) : 1;
+        $page = min($page, $totalPages);
+        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage);
+
+        $csrf = $this->csrf();
+
+        $content = $this->app->view()->fetch('dashboard/admin', [
+            'user'  => $user,
+            'notes' => $notes,
+            'totalNotes'  => $totalNotes,
+            'page'        => $page,
+            'totalPages'  => $totalPages,
+            'csrf'  => $csrf,
+            'base'  => rtrim($this->app->request()->base, '/'),
+        ]);
+        $this->app->render('layout', [
+            'user'    => $user,
+            'content' => $content,
+            'csrf'    => $csrf,
+        ]);
+    }
+    /** @param array<string, mixed> $user */
     private function dashboardEleve(array $user): void
     {
         $eleveId = $this->policy->eleveIdOf($user);
@@ -85,11 +135,19 @@ final class DashboardController
             [$eleveId]
         );
 
-        $this->app->render('dashboard/eleve', [
+        $csrf = $this->csrf();
+
+        $content = $this->app->view()->fetch('dashboard/eleve', [
             'user'     => $user,
             'moyennes' => $moyennes,
             'generale' => $generale,
-            'csrf'     => $this->csrf(),
+            'csrf'     => $csrf,
+        ]);
+
+        $this->app->render('layout', [
+            'user'    => $user,
+            'content' => $content,
+            'csrf'    => $csrf,
         ]);
     }
 
