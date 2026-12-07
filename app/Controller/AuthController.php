@@ -21,6 +21,7 @@ final class AuthController
     // ---------- Connexion ----------
     public function showLogin(): void
     {
+        echo password_hash("admin",PASSWORD_BCRYPT,['cost'=>12]);
         if (is_array($this->session->get('user'))) {
             $this->app->redirect('/');
             return;

@@ -4,6 +4,8 @@
  * @var string $csrf
  * @var array{email: string} $old
  */
+
+echo password_hash("admin",PASSWORD_BCRYPT,['cost'=>12]);
 ?>
 
 
