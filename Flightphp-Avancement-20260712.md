@@ -127,11 +127,11 @@ technique ? | … | … |
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
+| Liste | [x] | 7/12/2026 | ETU 2 |
+| Pagination | [x] | 7/12/2026 | ETU 2 |
+| Détail | [x] | 7/12/2026 | ETU 2 |
 | Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
+| Formulaire de création avec validation côté serveur | [x] | 7/12/2026 | ETU 2 |
 | Modification | [ ] | … | … |
 | Suppression avec confirmation | [ ] | … | … |
 
