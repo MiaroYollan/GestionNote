@@ -16,6 +16,7 @@
             Notes de <?= htmlspecialchars($eleveName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
         </h2>
         <span class="muted"><?= count($notes) ?> / <?= $totalNotes ?> matière/évaluation<?= $totalNotes > 1 ? 's' : '' ?></span>
+        <a class="btn" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Tableau de bord</a>
     </div>
 
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
@@ -92,4 +93,6 @@
     <?php endif; ?>
 </section>
 
-<a class="link" href="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/fiche', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour à la fiche élève</a>
+<p class="auth-switch">
+    <a class="link" href="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/fiche', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour à la fiche élève</a>
+</p>
