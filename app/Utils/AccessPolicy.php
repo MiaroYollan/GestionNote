@@ -18,9 +18,14 @@ final class AccessPolicy
     /** Identifiant de la fiche élève liée à ce compte (ou null). */
     public function eleveIdOf(array $user): ?int
     {
+        $userId = $this->userIdOf($user);
+        if ($userId === null) {
+            return null;
+        }
+
         $row = $this->db->fetchRow(
             'SELECT id FROM eleves WHERE utilisateur_id = ? AND supprime_le IS NULL',
-            [(int) $user['id']]
+            [$userId]
         );
         return empty($row) ? null : (int) $row['id'];
     }
@@ -28,9 +33,14 @@ final class AccessPolicy
     /** Identifiant de la fiche professeur liée à ce compte (ou null). */
     public function professeurIdOf(array $user): ?int
     {
+        $userId = $this->userIdOf($user);
+        if ($userId === null) {
+            return null;
+        }
+
         $row = $this->db->fetchRow(
             'SELECT id FROM professeurs WHERE utilisateur_id = ? AND supprime_le IS NULL',
-            [(int) $user['id']]
+            [$userId]
         );
         return empty($row) ? null : (int) $row['id'];
     }
@@ -40,15 +50,20 @@ final class AccessPolicy
      */
     public function canViewEleve(array $user, int $eleveId): bool
     {
-        if ($user['role'] === 'admin') {
+        if ($eleveId < 1) {
+            return false;
+        }
+
+        $role = $user['role'] ?? null;
+        if ($role === 'admin') {
             return true;
         }
 
-        if ($user['role'] === 'eleve') {
+        if ($role === 'eleve') {
             return $this->eleveIdOf($user) === $eleveId;
         }
 
-        if ($user['role'] === 'professeur') {
+        if ($role === 'professeur') {
             $profId = $this->professeurIdOf($user);
             return $profId !== null && $this->exists(
                 'SELECT 1
@@ -69,11 +84,16 @@ final class AccessPolicy
      */
     public function canManageEnseignement(array $user, int $enseignementId): bool
     {
-        if ($user['role'] === 'admin') {
+        if ($enseignementId < 1) {
+            return false;
+        }
+
+        $role = $user['role'] ?? null;
+        if ($role === 'admin') {
             return true;
         }
 
-        if ($user['role'] === 'professeur') {
+        if ($role === 'professeur') {
             $profId = $this->professeurIdOf($user);
             return $profId !== null && $this->exists(
                 'SELECT 1 FROM enseignements WHERE id = ? AND professeur_id = ?',
@@ -90,11 +110,16 @@ final class AccessPolicy
      */
     public function canViewClasse(array $user, int $classeId): bool
     {
-        if ($user['role'] === 'admin') {
+        if ($classeId < 1) {
+            return false;
+        }
+
+        $role = $user['role'] ?? null;
+        if ($role === 'admin') {
             return true;
         }
 
-        if ($user['role'] === 'professeur') {
+        if ($role === 'professeur') {
             $profId = $this->professeurIdOf($user);
             return $profId !== null && $this->exists(
                 'SELECT 1 FROM enseignements WHERE classe_id = ? AND professeur_id = ?',
@@ -102,7 +127,7 @@ final class AccessPolicy
             );
         }
 
-        if ($user['role'] === 'eleve') {
+        if ($role === 'eleve') {
             $eleveId = $this->eleveIdOf($user);
             return $eleveId !== null && $this->exists(
                 'SELECT 1 FROM inscriptions WHERE classe_id = ? AND eleve_id = ?',
@@ -111,6 +136,12 @@ final class AccessPolicy
         }
 
         return false;
+    }
+
+    private function userIdOf(array $user): ?int
+    {
+        $userId = filter_var($user['id'] ?? null, FILTER_VALIDATE_INT);
+        return is_int($userId) && $userId > 0 ? $userId : null;
     }
 
     private function exists(string $sql, array $params): bool

@@ -157,10 +157,14 @@ final class AuthController
     // ---------- Déconnexion ----------
     public function logout(): void
     {
-        if ($this->checkCsrf((string) ($this->app->request()->data->csrf ?? ''))) {
-            $this->session->clear();
-            $this->session->commit();
+        if (!$this->checkCsrf((string) ($this->app->request()->data->csrf ?? ''))) {
+            $this->app->halt(403, 'Jeton de sécurité invalide.');
+            return;
         }
+
+        $this->session->clear();
+        $this->session->regenerate(true);
+        $this->session->commit();
         $this->app->redirect('/login');
     }
 
