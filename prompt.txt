@@ -11,3 +11,5 @@ la classe doit avoir un CRUD pour ca aussi
 
 complete seulement l'etape 6 de Flightphp-Avancement-20260712.md
 et fait les , suit les autres reponses
+
+maintenant je veut que tu applique style.css au page de login et de register 
