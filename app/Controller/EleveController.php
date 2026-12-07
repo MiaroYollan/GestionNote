@@ -38,9 +38,10 @@ final class EleveController
         // 2) Existence ensuite
         $eleve = new EleveModel($this->db);
         $eleves = $eleve->eq('id', (int) $id)->orderByColumn('date_naissance', 'DESC')->findAll();
-        // if (empty($eleve)) {
-        //     $this->app->halt(404, 'Élève introuvable.');
-        // }
+        if ($eleves === []) {
+            $this->app->halt(404, 'Élève introuvable.');
+            return;
+        }
 
         // echo 'Fiche de ' . htmlspecialchars($eleves['prenom'] . ' ' . $eleves['nom']);
         $this->app->json($eleves, 200, true, 'utf-8', JSON_PRETTY_PRINT);

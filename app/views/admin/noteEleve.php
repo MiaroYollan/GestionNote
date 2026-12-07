@@ -1,31 +1,53 @@
 <?php
 /**
- * @var array<int, \App\Model\NoteModel> $notes
+ * @var array<int, \flight\util\Collection|array<string, mixed>> $notes
+ * @var int $totalNotes
+ * @var array<string, array<int, string>> $filterOptions
+ * @var array<string, string> $filters
  * @var string $base
+ * @var int $eleveId
+ * @var string $eleveName
  */
 ?>
 
 <section class="panel">
     <div class="panel__head">
         <h2>
-            <?php if (!empty($notes)): ?>
-                Notes de <?= htmlspecialchars($notes[0]->eleve, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-            <?php else: ?>
-                Notes de l'élève
-            <?php endif; ?>
+            Notes de <?= htmlspecialchars($eleveName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
         </h2>
-        <span class="muted"><?= count($notes) ?> note<?= count($notes) > 1 ? 's' : '' ?></span>
+        <span class="muted"><?= count($notes) ?> / <?= $totalNotes ?> matière/évaluation<?= $totalNotes > 1 ? 's' : '' ?></span>
     </div>
+
+    <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
+        <?php foreach (['classe' => 'Classe', 'matiere' => 'Matière', 'evaluation' => 'Évaluation', 'statut' => 'Statut'] as $key => $label): ?>
+            <label class="list-filters__field">
+                <span><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                <select name="<?= htmlspecialchars($key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-key="<?= htmlspecialchars($key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                    <option value="">Toutes</option>
+                    <?php foreach ($filterOptions[$key] as $option): ?>
+                        <option value="<?= htmlspecialchars($option, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?= $filters[$key] === $option ? 'selected' : '' ?>><?= htmlspecialchars($option, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        <?php endforeach; ?>
+        <button class="btn" type="submit">Filtrer</button>
+        <a class="link" href="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
+    </form>
 
     <?php if (empty($notes)): ?>
         <div class="empty">
-            <p>Aucune note pour cet élève.</p>
+            <?php if ($totalNotes === 0): ?>
+                <p>Aucune matière ou évaluation n’est associée aux classes de cet élève.</p>
+            <?php else: ?>
+                <p>Aucune note ne correspond à ces filtres.</p>
+            <?php endif; ?>
         </div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table">
+            <table class="table" id="table-notes">
                 <thead>
                     <tr>
+                        <th>Classe</th>
                         <th>Matière</th>
                         <th>Évaluation</th>
                         <th>Date</th>
@@ -36,16 +58,19 @@
                 <tbody>
                     <?php foreach ($notes as $note): ?>
                         <?php
-                            $absent = (int) $note->absent === 1;
-                            $noteSur20 = $note->note_sur_20;
-                            $timestamp = strtotime($note->date_evaluation);
+                            $absent = (int) $note['absent'] === 1;
+                            $noteSur20 = $note['note_sur_20'];
+                            $timestamp = $note['date_evaluation'] === null ? false : strtotime((string) $note['date_evaluation']);
+                            $statut = $absent ? 'Absent' : ($note['note_id'] === null || $noteSur20 === null ? 'Non noté' : 'Noté');
+                            $recherche = strtolower((string) $note['classe'] . ' ' . (string) $note['matiere'] . ' ' . (string) $note['evaluation'] . ' ' . $statut);
                             $niveau = $noteSur20 === null
                                 ? 'low'
                                 : ((float) $noteSur20 >= 14 ? 'high' : ((float) $noteSur20 >= 10 ? 'mid' : 'low'));
                         ?>
-                        <tr>
-                            <td><?= htmlspecialchars($note->matiere, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-                            <td><?= htmlspecialchars($note->evaluation, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                        <tr data-search="<?= htmlspecialchars($recherche, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-classe="<?= htmlspecialchars((string) $note['classe'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-matiere="<?= htmlspecialchars((string) $note['matiere'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-evaluation="<?= htmlspecialchars((string) $note['evaluation'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-statut="<?= htmlspecialchars($statut, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                            <td><?= htmlspecialchars((string) $note['classe'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) $note['matiere'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string) $note['evaluation'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                             <td class="mono muted"><?= $timestamp === false ? '' : htmlspecialchars(date('d/m/Y', $timestamp), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                             <td class="num">
                                 <?php if ($absent): ?>
@@ -58,7 +83,7 @@
                                     </div>
                                 <?php endif; ?>
                             </td>
-                            <td class="num mono"><?= (int) $note->coef_matiere * (int) $note->coef_evaluation ?></td>
+                            <td class="num mono"><?= number_format((float) $note['coef_matiere'] * (float) $note['coef_evaluation'], 2) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -67,4 +92,4 @@
     <?php endif; ?>
 </section>
 
-<a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour au tableau de bord</a>
+<a class="link" href="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/fiche', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour à la fiche élève</a>

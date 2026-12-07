@@ -4,11 +4,13 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
 use App\Controller\AuthController;
+use App\Controller\AdminController;
+use App\Controller\AdminEleveController;
 use App\Controller\DashboardController;
 use App\Controller\EleveController;
 use App\Controller\HomeController;
@@ -36,7 +38,9 @@ $router->group('', function (Router $router) use ($config, $app) {
 
     // Évite l'erreur « favicon » dans la console
     $router->get('/favicon.ico', function () use ($app) {
-        $app->response()->status(204)->send();
+        $response = $app->response();
+        $response->status(204);
+        $response->send();
     });
 
     // ------------------------------------------------------------
@@ -66,14 +70,23 @@ $router->group('', function (Router $router) use ($config, $app) {
 
         // --- Réservé aux ADMINS ---
         $router->group('/admin', function (Router $router) {
-            // Routes de test, à remplacer par la vraie administration
-            $router->get('/utilisateurs', function () {
-                echo 'Espace administration';
-            });
-            
-        }, [AdminMiddleware::class]);
-        $router->group('/admin/eleves', function(Router $router){
-            $router->get('/@id:[0-9]+',[NoteController::class, 'show']);
+            $router->get('/gestion', [AdminController::class, 'index']);
+            $router->get('/eleves', [AdminEleveController::class, 'index']);
+            $router->get('/eleves/nouveau', [AdminEleveController::class, 'createForm']);
+            $router->post('/eleves', [AdminEleveController::class, 'create']);
+            $router->get('/eleves/@id:[0-9]+/fiche', [AdminEleveController::class, 'detail']);
+            $router->get('/eleves/@id:[0-9]+/modifier', [AdminEleveController::class, 'editForm']);
+            $router->post('/eleves/@id:[0-9]+/modifier', [AdminEleveController::class, 'update']);
+            $router->get('/eleves/@id:[0-9]+/supprimer', [AdminEleveController::class, 'deleteConfirmation']);
+            $router->post('/eleves/@id:[0-9]+/supprimer', [AdminEleveController::class, 'delete']);
+            $router->get('/eleves/@id:[0-9]+/notes', [NoteController::class, 'show']);
+            $router->post('/classes', [AdminController::class, 'saveClasse']);
+            $router->post('/classes/@id:[0-9]+', [AdminController::class, 'saveClasse']);
+            $router->post('/classes/@id:[0-9]+/supprimer', [AdminController::class, 'deleteClasse']);
+            $router->post('/matieres', [AdminController::class, 'saveMatiere']);
+            $router->post('/matieres/@id:[0-9]+', [AdminController::class, 'saveMatiere']);
+            $router->post('/matieres/@id:[0-9]+/supprimer', [AdminController::class, 'deleteMatiere']);
+            $router->post('/eleves/@id:[0-9]+', [AdminController::class, 'updateEleve']);
         }, [AdminMiddleware::class]);
 
     }, [AuthMiddleware::class]);

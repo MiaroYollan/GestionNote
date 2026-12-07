@@ -44,43 +44,109 @@ class DashboardModel extends ActiveRecord
         $this->db = $databaseConnection;
         parent::__construct($databaseConnection, 'v_notes_detail');
     }
-    public function getAllMoyennes(int $limit = 10, int $offset = 0): array
+    /** @return array<int, \flight\util\Collection|array<string, mixed>> */
+    public function getClasses(): array
     {
-        // Ces entiers sont bornés/castés avant d'être ajoutés à la clause LIMIT.
-        $limit = max(1, min(100, $limit));
-        $offset = max(0, $offset);
-
         return $this->db->fetchAll(
-            'SELECT eleve_id, eleve, classe, matricule, AVG(note_sur_20) AS moyenne
-             FROM v_notes_detail
-             WHERE absent = 0 AND note_sur_20 IS NOT NULL
-             GROUP BY eleve_id, eleve, classe, matricule
-             ORDER BY matricule ASC
-             LIMIT ' . $limit . ' OFFSET ' . $offset
+            "SELECT c.id, c.nom || ' (' || a.libelle || ')' AS libelle
+             FROM classes c JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
+             ORDER BY a.date_debut DESC, c.nom"
         );
     }
 
-    public function getTotalMoyennes(): int
+    /** @return array<int, \flight\util\Collection|array<string, mixed>> */
+    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null): array
     {
+        $limit = max(1, min(100, $limit));
+        $offset = max(0, $offset);
+        $classFilter = $classeId !== null ? ' WHERE classe_id = ?' : '';
+        $params = $classeId !== null ? [$classeId] : [];
+
+        return $this->db->fetchAll(
+            $this->currentAverageSql() .
+            ' SELECT eleve_id, eleve, classe_id, classe, matricule, moyenne FROM moyennes' . $classFilter .
+            ' ORDER BY matricule ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            $params
+        );
+    }
+
+    public function getTotalMoyennes(?int $classeId = null): int
+    {
+        $classFilter = $classeId !== null ? ' WHERE classe_id = ?' : '';
+        $params = $classeId !== null ? [$classeId] : [];
         $result = $this->db->fetchRow(
-            'SELECT COUNT(DISTINCT eleve_id) AS total
-             FROM v_notes_detail
-             WHERE absent = 0 AND note_sur_20 IS NOT NULL'
+            $this->currentAverageSql() . ' SELECT COUNT(*) AS total FROM moyennes' . $classFilter,
+            $params
         );
 
         return $result === null ? 0 : (int) $result['total'];
     }
-    public function getMoyenneEleve(int $eleve_id): ?float
+    /** @return array<int, \flight\util\Collection|array<string, mixed>> */
+    public function getMoyennesEleve(int $eleveId): array
     {
-        $result = $this->db->fetchRow(
-            'SELECT AVG(note_sur_20) AS moyenne FROM v_notes_detail WHERE eleve_id = ? AND absent = 0',
-            [$eleve_id]
+        return $this->db->fetchAll(
+            "WITH inscription_courante AS (
+                SELECT i.id FROM inscriptions i
+                WHERE i.eleve_id = ? AND i.statut IN ('inscrit','redoublant')
+                  AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = i.id AND t.retour_le IS NULL)
+                ORDER BY i.date_inscription DESC, i.id DESC LIMIT 1
+             )
+             SELECT m.nom AS matiere,
+                    COALESCE(ROUND(SUM(v.note_sur_20 * v.coef_evaluation) / NULLIF(SUM(v.coef_evaluation), 0), 2), 0) AS moyenne_matiere
+             FROM inscription_courante ic
+             JOIN inscriptions i ON i.id = ic.id
+             JOIN matieres m ON m.classe_id = i.classe_id AND m.supprime_le IS NULL
+             LEFT JOIN enseignements ens ON ens.matiere_id = m.id AND ens.classe_id = i.classe_id
+             LEFT JOIN v_notes_detail v ON v.inscription_id = i.id AND v.enseignement_id = ens.id
+                  AND v.absent = 0 AND v.note_sur_20 IS NOT NULL
+             GROUP BY m.id, m.nom, ens.coefficient
+             ORDER BY m.nom",
+            [$eleveId]
         );
+    }
 
-        if ($result === null || $result['moyenne'] === null) {
-            return null;
-        }
+    /** @return \flight\util\Collection|array<string, mixed>|null */
+    public function getMoyenneGeneraleEleve(int $eleveId)
+    {
+        return $this->db->fetchRow(
+            $this->currentAverageSql() .
+            ', classement AS (
+                SELECT eleve_id, classe, moyenne,
+                       RANK() OVER (PARTITION BY classe_id ORDER BY moyenne DESC) AS rang
+                FROM moyennes
+             )
+             SELECT classe, moyenne AS moyenne_generale, rang FROM classement WHERE eleve_id = ? LIMIT 1',
+            [$eleveId]
+        );
+    }
 
-        return (float) $result['moyenne'];
+    private function currentAverageSql(): string
+    {
+        return "WITH roster AS (
+                    SELECT i.id AS inscription_id, e.id AS eleve_id,
+                           e.nom || ' ' || e.prenom AS eleve, e.matricule,
+                           c.id AS classe_id, c.nom || ' (' || a.libelle || ')' AS classe
+                    FROM inscriptions i
+                    JOIN eleves e ON e.id = i.eleve_id AND e.supprime_le IS NULL
+                    JOIN classes c ON c.id = i.classe_id
+                    JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
+                    WHERE i.statut IN ('inscrit','redoublant')
+                      AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = i.id AND t.retour_le IS NULL)
+                ), matiere_moyennes AS (
+                    SELECT r.inscription_id, COALESCE(ens.coefficient, 1) AS coefficient_matiere,
+                           COALESCE(ROUND(SUM(v.note_sur_20 * v.coef_evaluation) / NULLIF(SUM(v.coef_evaluation), 0), 2), 0) AS moyenne_matiere
+                    FROM roster r
+                    JOIN matieres m ON m.classe_id = r.classe_id AND m.supprime_le IS NULL
+                    LEFT JOIN enseignements ens ON ens.matiere_id = m.id AND ens.classe_id = r.classe_id
+                    LEFT JOIN v_notes_detail v ON v.inscription_id = r.inscription_id AND v.enseignement_id = ens.id
+                         AND v.absent = 0 AND v.note_sur_20 IS NOT NULL
+                    GROUP BY r.inscription_id, m.id, ens.coefficient
+                ), moyennes AS (
+                    SELECT r.eleve_id, r.eleve, r.matricule, r.classe_id, r.classe,
+                           COALESCE(ROUND(SUM(mm.moyenne_matiere * mm.coefficient_matiere) /
+                               NULLIF(SUM(mm.coefficient_matiere), 0), 2), 0) AS moyenne
+                    FROM roster r LEFT JOIN matiere_moyennes mm ON mm.inscription_id = r.inscription_id
+                    GROUP BY r.inscription_id, r.eleve_id, r.eleve, r.matricule, r.classe_id, r.classe
+                )";
     }
 }

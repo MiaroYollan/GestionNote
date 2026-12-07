@@ -1,0 +1,13 @@
+maintenant on va faire les CRUD dans la page admin:
+classe , matiere,
+la modification des informations des eleves 
+verifie bien la base de donnee pour respecter les regles de gestion
+
+
+modifie la base de donnee je veut que les classe aient de matiere et la moyenne de chaque eleve doit etre calucle a partir de
+ces matiere donc si il n'a pas fait les matiere ca sera quand meme pris encompte 
+la table matiere doit contenir une colone classe 
+la classe doit avoir un CRUD pour ca aussi
+
+complete seulement l'etape 6 de Flightphp-Avancement-20260712.md
+et fait les , suit les autres reponses
