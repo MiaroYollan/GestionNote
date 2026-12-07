@@ -46,11 +46,13 @@ class NoteController
 
         if (($user['role'] ?? null) !== 'admin') {
             $this->app->halt(403, 'Vous n\'êtes pas autorisé à accéder à cette page.');
+            return;
         }
 
         $eleveId = (int) $eleve_id;
         if ($eleveId < 1) {
             $this->app->halt(404, 'Élève introuvable.');
+            return;
         }
 
         $model = new NoteModel($this->db);
@@ -59,9 +61,10 @@ class NoteController
             ->findAll();
 
         $csrf = $this->csrf();
+        $base = rtrim($this->app->request()->base, '/');
         $content = $this->app->view()->fetch('admin/noteEleve', [
             'notes' => $notes,
-            'base'  => rtrim($this->app->request()->base, '/'),
+            'base'  => $base,
         ]);
 
         $this->app->render('layout', [
@@ -70,6 +73,7 @@ class NoteController
             'user'    => $user,
             'content' => $content,
             'csrf'    => $csrf,
+            'base'    => $base,
         ]);
     }
 
