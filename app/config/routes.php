@@ -9,6 +9,7 @@
  */
 
 use App\Controller\AuthController;
+use App\Controller\ClasseController;
 use App\Controller\DashboardController;
 use App\Controller\EleveController;
 use App\Controller\HomeController;
@@ -48,8 +49,7 @@ $router->group('', function (Router $router) use ($config, $app) {
         $router->get('/dashboard', [DashboardController::class, 'index']);
         $router->get('/notes', [NoteController::class, 'index']);
 
-        // Fiche d'un élève : le droit est vérifié dans le contrôleur (AccessPolicy)
-        // Élève = sa propre fiche, professeur = ses classes, admin = tout
+        // API d'une fiche élève : le droit est vérifié par rôle dans le contrôleur.
         $router->get('/eleves/@id:[0-9]+', [EleveController::class, 'show']);
 
         // --- Réservé aux ÉLÈVES ---
@@ -57,7 +57,13 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/mes-notes', [DashboardController::class, 'mesNotes']);
         }, [EleveMiddleware::class]);
 
-        // --- Réservé aux PROFESSEURS et ADMINS ---
+        // --- Réservé aux PROFESSEURS et ADMINS (lecture seule : classes -> élèves -> fiche) ---
+        $router->group('/prof', function (Router $router) {
+            $router->get('/classes', [ClasseController::class, 'index']);
+            $router->get('/classes/@id:[0-9]+', [ClasseController::class, 'show']);
+            $router->get('/eleves/@id:[0-9]+', [EleveController::class, 'detail']);
+        }, [StaffMiddleware::class]);
+
         $router->group('/saisie', function (Router $router) {
             $router->get('/evaluations', function () {
                 echo 'Espace de saisie (professeurs et admins)';
