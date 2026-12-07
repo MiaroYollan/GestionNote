@@ -30,7 +30,7 @@ INSERT INTO periodes (annee_scolaire_id, libelle, date_debut, date_fin) VALUES
  (1, 'Semestre 2', '2026-03-01', '2026-07-31');
 INSERT INTO classes (annee_scolaire_id, nom, niveau) VALUES (1, 'L2 Informatique', 'L2');
 
-INSERT INTO matieres (code, nom) VALUES ('INFO201', 'Programmation web'), ('MATH201', 'Algèbre');
+INSERT INTO matieres (code, nom, classe_id) VALUES ('INFO201', 'Programmation web', 1), ('MATH201', 'Algèbre', 1);
 INSERT INTO enseignements (professeur_id, matiere_id, classe_id, coefficient) VALUES
  (1, 1, 1, 3),
  (2, 2, 1, 2);

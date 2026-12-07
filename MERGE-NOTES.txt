@@ -1,0 +1,69 @@
+Notes de merge — changements et comportements à préserver
+
+Ce fichier recense les changements faits dans cette session ainsi que le fonctionnement des filtres et de la recherche présent dans les fichiers de travail. Si les fichiers concernés sont remplacés par ceux de l'autre branche, vérifier puis réappliquer les points ci-dessous au besoin.
+
+1. app/views/auth/login.php
+- Chargement de variables.css et style.css via la variable partagee base_url.
+- Mise en page d'authentification responsive avec classes auth-*.
+- Echappement HTML avec ENT_QUOTES, ENT_SUBSTITUTE et UTF-8.
+- Suppression d'un echo de password_hash("admin", ...) qui affichait un hash de debug.
+- Conservation du champ CSRF et des valeurs email saisies.
+
+2. app/views/auth/register.php
+- Chargement des feuilles CSS communes via base_url.
+- Mise en page d'inscription responsive avec classes auth-*.
+- Echappement HTML des erreurs et des valeurs saisies.
+- Suppression du gestionnaire JavaScript inline onsubmit.
+- Conservation du champ CSRF et des validations de formulaire.
+
+3. public/assets/css/style.css
+- Ajout en fin de fichier des styles scopes .auth-* pour les pages de connexion et d'inscription.
+- Utilisation des variables de couleurs, espacements, polices, bordures et ombres déjà définies dans variables.css.
+- Aucun changement aux styles existants du tableau de bord.
+
+4. app/views/admin/noteEleve.php
+- Ajout d'un bouton « Tableau de bord » pointant vers base + /dashboard dans l'entête de la page de notes d'un élève.
+- Conservation du lien de retour vers la fiche élève.
+- La vue contient les filtres Classe, Matière, Évaluation et Statut, un bouton Filtrer et un lien Réinitialiser.
+- Chaque ligne expose data-search et data-filter-* pour que la recherche et les filtres JavaScript correspondent à la ligne affichée.
+
+Filtres et recherche — fichiers et mécanisme à préserver
+
+5. public/assets/js/app.js
+- C'est le moteur commun côté navigateur des listes portant data-list-filter.
+- Il associe chaque formulaire à son tableau avec la valeur de data-list-filter et l'id du tableau.
+- Il renseigne si besoin les options des selects à partir des valeurs data-filter-* réellement présentes sur les lignes du tableau, sans ajouter de doublons.
+- À chaque changement de filtre, il combine les selects (ET logique) et la recherche textuelle, puis masque les lignes qui ne correspondent pas.
+- La recherche est prise dans le champ global #search du header; elle filtre toutes les listes initialisées sur la page.
+- La recherche ignore la casse et utilise data-search quand cet attribut est présent; sinon elle cherche dans le texte de la ligne.
+- Le compteur data-filter-count et le message data-filter-empty sont actualisés quand ils existent.
+- Ne pas retirer data-list-filter, data-filter-key, les data-filter-* des lignes, ni l'id correspondant du tableau: ces attributs relient l'interface au moteur.
+
+6. Filtres serveur des pages de notes
+- app/Controller/DashboardController.php prépare les options et applique les filtres GET de la page élève « Mes notes » avant le rendu. Les filtres autorisés sont validés contre les valeurs disponibles.
+- app/Controller/NoteController.php fait la même chose pour les notes détaillées d'un élève vues par l'admin; l'accès reste réservé au rôle admin.
+- Les vues app/views/eleve/mes_note.php et app/views/admin/noteEleve.php doivent conserver les noms de paramètres GET: classe, matiere, evaluation et statut.
+- Les options sont construites depuis les données réellement disponibles. Le statut distingue « Absent », « Non noté » et « Noté ».
+- Le formulaire GET doit conserver son action propre à la page. Le lien Réinitialiser doit revenir à cette même route sans paramètres.
+- La vue élève présente aussi un compteur et un message vide pilotés par le JavaScript; conserver leurs attributs data-filter-count et data-filter-empty.
+
+7. Recherche et filtres sur les tableaux de bord
+- app/views/dashboard/admin.php: filtre de classe par identifiant, recherche du nom de l'élève, matricule et classe (data-search). Le contrôleur garde le filtrage de classe et la pagination serveur; le champ recherche du header filtre les lignes actuellement chargées.
+- app/views/dashboard/eleve.php: filtre par matière; data-search contient la matière.
+- app/views/eleve/mes_note.php: filtres classe, matière, évaluation et statut; la recherche porte sur ces libellés et le statut.
+- app/views/admin/noteEleve.php: filtres classe, matière, évaluation et statut; la recherche porte sur classe, matière, évaluation et statut.
+- La pagination du tableau admin est côté serveur. Le changement de classe, la réinitialisation et les liens de pagination doivent continuer à utiliser /dashboard et préserver le paramètre classe lorsque nécessaire.
+- Attention: le champ de recherche est dans le header commun (id="search"). Les pages rendues avec layout.php l'obtiennent automatiquement; ne pas ajouter un deuxième champ ayant le même id.
+
+Routes contrôlées sans modification :
+- app/config/routes.php expose GET /dashboard sous AuthMiddleware.
+- La page des notes d'un élève est GET /admin/eleves/{id}/notes sous AdminMiddleware.
+- NoteController redirige les utilisateurs non-admin vers une erreur 403 et n'a pas nécessité de changement pour ajouter le bouton de retour.
+
+Vérifications faites :
+- php -l app/views/auth/login.php : OK.
+- php -l app/views/auth/register.php : OK.
+- php -l app/views/admin/noteEleve.php : OK.
+- git diff --check : OK.
+
+Note : les modifications de code faites dans les deux dernières demandes sont le style login/register et le bouton de retour au tableau de bord depuis les notes admin. Les sections « Filtres et recherche » décrivent le fonctionnement observé dans les fichiers de travail afin de faciliter sa préservation pendant le merge; elles ne signifient pas que ces fichiers JavaScript, contrôleurs ou vues ont tous été modifiés dans ces deux dernières demandes. Les autres changements plus anciens de la branche ne sont pas inventoriés ici.

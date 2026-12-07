@@ -28,7 +28,7 @@
 | 3 | Premier « Hello » avec Flight | Terminé | 6/12/2026 |
 | 4 | Cahier des charges lu et note de recherche commencée | En cours | 7/12/2026 |
 | 5 | Modèle de données et base SQLite | En cours | 7/12/2026 |
-| 6 | Première entité de bout en bout (clients) | À faire | 7/12/2026 |
+| 6 | Première entité de bout en bout (élèves) | Terminé | 7/12/2026 |
 | 7 | Authentification et rôles | Terminé | 6/12/2026 |
 | 8 | Maquettes et retours visuels | En cours | 7/12/2026 |
 | 9 | Jalon de fin de séance | À faire | 7/12/2026 |
@@ -123,21 +123,21 @@ technique ? | … | … |
 
 ---
 
-## Étape 6 : Première entité de bout en bout (clients)
+## Étape 6 : Première entité de bout en bout (élèves)
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Liste | [x] | 7/12/2026 | ETU 2 |
 | Pagination | [x] | 7/12/2026 | ETU 2 |
 | Détail | [x] | 7/12/2026 | ETU 2 |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
+| Page 404 pour un identifiant inexistant | [x] | 7/12/2026 | ETU 2 |
 | Formulaire de création avec validation côté serveur | [x] | 7/12/2026 | ETU 2 |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Modification | [x] | 7/12/2026 | ETU 2 |
+| Suppression avec confirmation | [x] | 7/12/2026 | ETU 2 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-…
+La liste des élèves est paginée côté serveur par dix. La fiche détaillée et les formulaires sont réservés aux administrateurs. La création valide les champs côté serveur, impose le rôle « élève » et stocke uniquement un mot de passe haché. La modification conserve le matricule et l’historique des inscriptions. La suppression est une désactivation logique confirmée sur une page séparée : elle conserve les notes et les inscriptions. Les formulaires qui modifient les données vérifient le jeton CSRF.
 
 ---
 

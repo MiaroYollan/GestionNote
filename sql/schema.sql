@@ -129,13 +129,13 @@ CREATE TABLE matieres (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     code         TEXT NOT NULL UNIQUE,              -- ex : 'INFO101'
     nom          TEXT NOT NULL,
+    classe_id    INTEGER NOT NULL REFERENCES classes(id) ON DELETE RESTRICT,
     description  TEXT,
     supprime_le  TEXT
 );
 
--- RELATION n-n (ternaire) : un professeur enseigne une matière à une classe
---   * un prof peut enseigner plusieurs matières / classes
---   * une matière est enseignée dans plusieurs classes, par plusieurs profs
+-- Une matière appartient à une classe ; un enseignement relie cette matière,
+-- son professeur et la classe afin de conserver le coefficient et les évaluations.
 CREATE TABLE enseignements (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     professeur_id   INTEGER NOT NULL REFERENCES professeurs(id) ON DELETE RESTRICT,
@@ -144,6 +144,23 @@ CREATE TABLE enseignements (
     coefficient     REAL    NOT NULL DEFAULT 1 CHECK (coefficient > 0),
     UNIQUE (matiere_id, classe_id)                  -- une matière a un seul titulaire par classe
 );
+
+-- Une matière appartient à une classe unique ; les enseignements doivent respecter cette association.
+CREATE TRIGGER trg_enseignements_matiere_classe_insert
+BEFORE INSERT ON enseignements
+WHEN (SELECT classe_id FROM matieres WHERE id = NEW.matiere_id) IS NOT NEW.classe_id
+BEGIN SELECT RAISE(ABORT, 'La matière ne correspond pas à la classe de l’enseignement'); END;
+
+CREATE TRIGGER trg_enseignements_matiere_classe_update
+BEFORE UPDATE OF matiere_id, classe_id ON enseignements
+WHEN (SELECT classe_id FROM matieres WHERE id = NEW.matiere_id) IS NOT NEW.classe_id
+BEGIN SELECT RAISE(ABORT, 'La matière ne correspond pas à la classe de l’enseignement'); END;
+
+CREATE TRIGGER trg_matieres_classe_immutable
+BEFORE UPDATE OF classe_id ON matieres
+WHEN OLD.classe_id IS NOT NEW.classe_id
+ AND EXISTS (SELECT 1 FROM enseignements WHERE matiere_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'Une matière enseignée ne peut pas changer de classe'); END;
 
 -- RELATION n-n : élèves <-> classes (avec attributs), historique d'une année à l'autre
 CREATE TABLE inscriptions (
@@ -154,6 +171,14 @@ CREATE TABLE inscriptions (
     statut            TEXT    NOT NULL DEFAULT 'inscrit'
                       CHECK (statut IN ('inscrit','redoublant','abandon','diplome')),
     UNIQUE (eleve_id, classe_id)
+);
+
+-- Historique des changements de classe sans déplacer les anciennes notes.
+CREATE TABLE inscriptions_transferts (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    inscription_id  INTEGER NOT NULL REFERENCES inscriptions(id) ON DELETE RESTRICT,
+    transfere_le    TEXT NOT NULL DEFAULT (datetime('now')),
+    retour_le        TEXT
 );
 
 -- =====================================================================
@@ -348,15 +373,31 @@ JOIN inscriptions  i   ON i.id   = n.inscription_id
 JOIN eleves        el  ON el.id  = i.eleve_id AND el.supprime_le IS NULL
 JOIN classes       c   ON c.id   = i.classe_id;
 
--- Moyenne par élève, par matière et par période (pondérée par les coef d'évaluation)
+-- Chaque matière active de la classe est présente par période, même sans note.
 CREATE VIEW v_moyennes_matiere AS
-SELECT
-    inscription_id, eleve_id, classe_id, enseignement_id, matiere,
-    coef_matiere, periode_id,
-    ROUND(SUM(note_sur_20 * coef_evaluation) / SUM(coef_evaluation), 2) AS moyenne_matiere
-FROM v_notes_detail
-WHERE note_sur_20 IS NOT NULL
-GROUP BY inscription_id, enseignement_id, periode_id;
+WITH cours AS (
+    SELECT i.id AS inscription_id, i.eleve_id, i.classe_id,
+           ens.id AS enseignement_id, m.nom AS matiere,
+           COALESCE(ens.coefficient, 1) AS coef_matiere, p.id AS periode_id
+    FROM inscriptions i
+    JOIN classes c ON c.id = i.classe_id
+    JOIN matieres m ON m.classe_id = c.id AND m.supprime_le IS NULL
+    JOIN periodes p ON p.annee_scolaire_id = c.annee_scolaire_id
+    LEFT JOIN enseignements ens ON ens.matiere_id = m.id AND ens.classe_id = c.id
+), moyennes_notees AS (
+    SELECT inscription_id, enseignement_id, periode_id,
+           SUM(note_sur_20 * coef_evaluation) / NULLIF(SUM(coef_evaluation), 0) AS moyenne
+    FROM v_notes_detail
+    WHERE absent = 0 AND note_sur_20 IS NOT NULL
+    GROUP BY inscription_id, enseignement_id, periode_id
+)
+SELECT cours.inscription_id, cours.eleve_id, cours.classe_id,
+       cours.enseignement_id, cours.matiere, cours.coef_matiere, cours.periode_id,
+       COALESCE(ROUND(moyennes_notees.moyenne, 2), 0) AS moyenne_matiere
+FROM cours
+LEFT JOIN moyennes_notees ON moyennes_notees.inscription_id = cours.inscription_id
+    AND moyennes_notees.enseignement_id = cours.enseignement_id
+    AND moyennes_notees.periode_id = cours.periode_id;
 
 -- Moyenne générale par élève et par période (pondérée par les coef de matière)
 CREATE VIEW v_moyennes_generales AS

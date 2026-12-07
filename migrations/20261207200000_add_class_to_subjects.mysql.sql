@@ -1,0 +1,11 @@
+ALTER TABLE matieres ADD COLUMN classe_id INT NULL;
+UPDATE matieres m JOIN (SELECT matiere_id, MIN(classe_id) AS classe_id FROM enseignements GROUP BY matiere_id) e ON e.matiere_id = m.id SET m.classe_id = e.classe_id;
+CREATE TEMPORARY TABLE _matiere_classe_migration AS SELECT DISTINCT m.id AS matiere_id, e.classe_id, CONCAT('X', m.id, 'C', e.classe_id) AS code, m.nom, m.description, m.supprime_le FROM matieres m JOIN enseignements e ON e.matiere_id = m.id WHERE e.classe_id <> m.classe_id;
+INSERT INTO matieres (code, nom, classe_id, description, supprime_le) SELECT code, nom, classe_id, description, supprime_le FROM _matiere_classe_migration;
+UPDATE enseignements e JOIN _matiere_classe_migration x ON x.matiere_id = e.matiere_id AND x.classe_id = e.classe_id JOIN matieres m ON m.code = x.code SET e.matiere_id = m.id;
+DROP TEMPORARY TABLE _matiere_classe_migration;
+ALTER TABLE matieres ADD CONSTRAINT fk_matieres_classe FOREIGN KEY (classe_id) REFERENCES classes(id) ON DELETE RESTRICT;
+CREATE TRIGGER trg_matieres_classe_required_insert BEFORE INSERT ON matieres FOR EACH ROW BEGIN IF NEW.classe_id IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une matière doit être liée à une classe'; END IF; END;
+CREATE TRIGGER trg_matieres_classe_required_update BEFORE UPDATE ON matieres FOR EACH ROW BEGIN IF NEW.classe_id IS NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une matière doit être liée à une classe'; END IF; IF OLD.classe_id <> NEW.classe_id AND EXISTS (SELECT 1 FROM enseignements WHERE matiere_id = OLD.id) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Une matière enseignée ne peut pas changer de classe'; END IF; END;
+CREATE TRIGGER trg_enseignements_classe_insert BEFORE INSERT ON enseignements FOR EACH ROW BEGIN IF (SELECT classe_id FROM matieres WHERE id = NEW.matiere_id) <> NEW.classe_id THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La matière ne correspond pas à la classe de l’enseignement'; END IF; END;
+CREATE TRIGGER trg_enseignements_classe_update BEFORE UPDATE ON enseignements FOR EACH ROW BEGIN IF (SELECT classe_id FROM matieres WHERE id = NEW.matiere_id) <> NEW.classe_id THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La matière ne correspond pas à la classe de l’enseignement'; END IF; END;
