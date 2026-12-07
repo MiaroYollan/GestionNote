@@ -21,7 +21,6 @@ final class AuthController
     // ---------- Connexion ----------
     public function showLogin(): void
     {
-        echo password_hash("admin",PASSWORD_BCRYPT,['cost'=>12]);
         if (is_array($this->session->get('user'))) {
             $this->app->redirect('/');
             return;
@@ -84,6 +83,7 @@ final class AuthController
             'id'    => (int) $user['id'],
             'email' => $user['email'],
             'role'  => $user['role'],  // lu en base, jamais envoyé par le client
+            'name'  => $this->displayName((int) $user['id'], (string) $user['email']),
         ]);
 
         $this->app->redirect('/dashboard');
@@ -184,5 +184,29 @@ final class AuthController
     {
         $storedToken = $this->session->get('csrf');
         return is_string($storedToken) && hash_equals($storedToken, $token);
+    }
+
+    private function displayName(int $userId, string $email): string
+    {
+        $profile = $this->db->fetchRow(
+            'SELECT prenom, nom FROM eleves WHERE utilisateur_id = ? AND supprime_le IS NULL',
+            [$userId]
+        );
+
+        if ($profile === null) {
+            $profile = $this->db->fetchRow(
+                'SELECT prenom, nom FROM professeurs WHERE utilisateur_id = ? AND supprime_le IS NULL',
+                [$userId]
+            );
+        }
+
+        if ($profile !== null) {
+            $name = trim((string) $profile['prenom'] . ' ' . (string) $profile['nom']);
+            if ($name !== '') {
+                return $name;
+            }
+        }
+
+        return $email;
     }
 }
