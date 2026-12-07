@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Model\AdminModel;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\Session;
+
+final class AdminController
+{
+    private Engine $app;
+    private SimplePdo $db;
+    private Session $session;
+
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    {
+        $this->app = $app;
+        $this->db = $db;
+        $this->session = $session;
+    }
+
+    public function index(): void
+    {
+        $model = new AdminModel($this->db);
+        $content = $this->app->view()->fetch('admin/gestion', [
+            'annees' => $model->getAnnees(),
+            'classes' => $model->getClasses(),
+            'matieres' => $model->getMatieres(),
+            'eleves' => $model->getEleves(),
+            'notice' => $this->noticeFromQuery(),
+            'base' => rtrim($this->app->request()->base, '/'),
+            'csrf' => $this->csrf(),
+        ]);
+        $user = $this->session->get('user');
+        $this->app->render('layout', [
+            'title' => 'Gestion administrative',
+            'page' => 'admin',
+            'user' => is_array($user) ? $user : [],
+            'content' => $content,
+            'csrf' => $this->csrf(),
+        ]);
+    }
+
+    public function saveClasse(?string $id = null): void
+    {
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf((string) ($data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
+        $anneeId = (int) ($data->annee_scolaire_id ?? 0);
+        $nom = trim((string) ($data->nom ?? ''));
+        $niveau = trim((string) ($data->niveau ?? ''));
+        $annees = (new AdminModel($this->db))->getAnnees();
+        $validYear = false;
+        foreach ($annees as $annee) { if ((int) $annee['id'] === $anneeId) { $validYear = true; break; } }
+        if (!$validYear || $nom === '') { $this->finish('error', 'Choisissez une année scolaire et renseignez le nom de la classe.'); return; }
+        try {
+            $model = new AdminModel($this->db);
+            if ($id === null) { $model->createClasse($anneeId, $nom, $niveau === '' ? null : $niveau); }
+            else { $model->updateClasse((int) $id, $anneeId, $nom, $niveau === '' ? null : $niveau); }
+        } catch (\PDOException $error) {
+            $this->finish('error', 'Cette classe existe déjà pour cette année scolaire.'); return;
+        } catch (\RuntimeException $error) {
+            $this->finish('error', $error->getMessage()); return;
+        }
+        $this->finish('success', 'Classe enregistrée.');
+    }
+
+    public function deleteClasse(string $id): void
+    {
+        if (!$this->validCsrf((string) ($this->app->request()->data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
+        try {
+            $deleted = (new AdminModel($this->db))->deleteClasseIfUnused((int) $id);
+        } catch (\PDOException $error) {
+            $deleted = false;
+        }
+        $this->finish($deleted ? 'success' : 'error', $deleted ? 'Classe supprimée.' : 'Suppression impossible : cette classe est utilisée par des inscriptions, des matières ou des enseignements.');
+    }
+
+    public function saveMatiere(?string $id = null): void
+    {
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf((string) ($data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
+        $code = strtoupper(trim((string) ($data->code ?? '')));
+        $nom = trim((string) ($data->nom ?? ''));
+        $classeId = (int) ($data->classe_id ?? 0);
+        $description = trim((string) ($data->description ?? ''));
+        $model = new AdminModel($this->db);
+        $classExists = false;
+        foreach ($model->getClasses() as $classe) { if ((int) $classe['id'] === $classeId) { $classExists = true; break; } }
+        if (!preg_match('/^[A-Z0-9_-]{2,20}$/', $code) || $nom === '' || !$classExists) { $this->finish('error', 'Code, nom ou classe de la matière invalide.'); return; }
+        try {
+            if ($id === null) { $model->createMatiere($code, $nom, $classeId, $description === '' ? null : $description); }
+            else { $model->updateMatiere((int) $id, $code, $nom, $classeId, $description === '' ? null : $description); }
+        } catch (\PDOException $error) {
+            $this->finish('error', 'Ce code matière est déjà utilisé.'); return;
+        } catch (\RuntimeException $error) {
+            $this->finish('error', $error->getMessage()); return;
+        }
+        $this->finish('success', 'Matière enregistrée.');
+    }
+
+    public function deleteMatiere(string $id): void
+    {
+        if (!$this->validCsrf((string) ($this->app->request()->data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
+        (new AdminModel($this->db))->archiveMatiere((int) $id);
+        $this->finish('success', 'Matière archivée.');
+    }
+
+    public function updateEleve(string $id): void
+    {
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf((string) ($data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
+        $email = strtolower(trim((string) ($data->email ?? '')));
+        $nom = trim((string) ($data->nom ?? ''));
+        $prenom = trim((string) ($data->prenom ?? ''));
+        $birth = trim((string) ($data->date_naissance ?? ''));
+        $sexe = trim((string) ($data->sexe ?? ''));
+        $telephone = trim((string) ($data->telephone ?? ''));
+        $adresse = trim((string) ($data->adresse ?? ''));
+        $classeId = (int) ($data->classe_id ?? 0);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $nom === '' || $prenom === '' || $classeId < 0 || !in_array($sexe, ['', 'M', 'F'], true) || ($birth !== '' && !$this->validDate($birth))) {
+            $this->finish('error', 'Vérifiez le nom, le prénom, l’e-mail, la date de naissance et le sexe.'); return;
+        }
+        try {
+            (new AdminModel($this->db))->updateEleve((int) $id, $email, $nom, $prenom, $birth === '' ? null : $birth, $sexe === '' ? null : $sexe, $telephone === '' ? null : $telephone, $adresse === '' ? null : $adresse, $classeId);
+        } catch (\PDOException $error) {
+            $detail = strtolower($error->getMessage());
+            if (strpos($detail, 'unique') !== false) {
+                $message = 'Cet e-mail est déjà attribué à un autre compte.';
+            } elseif (strpos($detail, 'inscriptions_transferts') !== false) {
+                $message = 'La base doit être mise à jour. Exécutez php runway migrate puis réessayez.';
+            } else {
+                $message = 'La mise à jour a échoué. Vérifiez les informations saisies et la base de données.';
+            }
+            $this->finish('error', $message); return;
+        } catch (\RuntimeException $error) {
+            $this->finish('error', $error->getMessage()); return;
+        }
+        $this->finish('success', 'Informations et classe de l’élève mises à jour.');
+    }
+
+    private function finish(string $type, string $message): void
+    {
+        $this->app->redirect(rtrim($this->app->request()->base, '/') . '/admin/gestion?' . http_build_query([$type => $message]));
+    }
+
+    /** @return array{type: string, message: string}|null */
+    private function noticeFromQuery(): ?array
+    {
+        $query = $this->app->request()->query;
+        foreach (['success', 'error'] as $type) {
+            $message = $query->{$type} ?? null;
+            if (is_string($message) && $message !== '') { return ['type' => $type, 'message' => $message]; }
+        }
+        return null;
+    }
+
+    private function validCsrf(string $token): bool
+    {
+        $stored = $this->session->get('csrf');
+        return is_string($stored) && hash_equals($stored, $token);
+    }
+
+    private function csrf(): string
+    {
+        $token = $this->session->get('csrf');
+        if (!is_string($token)) { $token = bin2hex(random_bytes(32)); $this->session->set('csrf', $token); }
+        return $token;
+    }
+
+    private function validDate(string $date): bool
+    {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
+    }
+}

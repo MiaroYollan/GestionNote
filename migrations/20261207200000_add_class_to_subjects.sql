@@ -1,0 +1,11 @@
+ALTER TABLE matieres ADD COLUMN classe_id INTEGER REFERENCES classes(id) ON DELETE RESTRICT;
+UPDATE matieres SET classe_id = (SELECT e.classe_id FROM enseignements e WHERE e.matiere_id = matieres.id ORDER BY e.id LIMIT 1) WHERE classe_id IS NULL;
+CREATE TEMP TABLE _matiere_classe_migration AS SELECT DISTINCT m.id AS matiere_id, e.classe_id, 'X' || m.id || 'C' || e.classe_id AS code, m.nom, m.description, m.supprime_le FROM matieres m JOIN enseignements e ON e.matiere_id = m.id WHERE e.classe_id <> m.classe_id;
+INSERT INTO matieres (code, nom, classe_id, description, supprime_le) SELECT code, nom, classe_id, description, supprime_le FROM _matiere_classe_migration;
+UPDATE enseignements SET matiere_id = (SELECT m.id FROM _matiere_classe_migration x JOIN matieres m ON m.code = x.code WHERE x.matiere_id = enseignements.matiere_id AND x.classe_id = enseignements.classe_id) WHERE EXISTS (SELECT 1 FROM _matiere_classe_migration x WHERE x.matiere_id = enseignements.matiere_id AND x.classe_id = enseignements.classe_id);
+DROP TABLE _matiere_classe_migration;
+CREATE TRIGGER trg_matieres_classe_required_insert BEFORE INSERT ON matieres WHEN NEW.classe_id IS NULL BEGIN SELECT RAISE(ABORT, 'Une matière doit être liée à une classe'); END;
+CREATE TRIGGER trg_matieres_classe_required_update BEFORE UPDATE OF classe_id ON matieres WHEN NEW.classe_id IS NULL BEGIN SELECT RAISE(ABORT, 'Une matière doit être liée à une classe'); END;
+CREATE TRIGGER trg_enseignements_classe_insert BEFORE INSERT ON enseignements WHEN (SELECT classe_id FROM matieres WHERE id = NEW.matiere_id) IS NOT NEW.classe_id BEGIN SELECT RAISE(ABORT, 'La matière ne correspond pas à la classe de l’enseignement'); END;
+CREATE TRIGGER trg_enseignements_classe_update BEFORE UPDATE OF matiere_id, classe_id ON enseignements WHEN (SELECT classe_id FROM matieres WHERE id = NEW.matiere_id) IS NOT NEW.classe_id BEGIN SELECT RAISE(ABORT, 'La matière ne correspond pas à la classe de l’enseignement'); END;
+CREATE TRIGGER trg_matieres_classe_immutable BEFORE UPDATE OF classe_id ON matieres WHEN OLD.classe_id IS NOT NEW.classe_id AND EXISTS (SELECT 1 FROM enseignements WHERE matiere_id = OLD.id) BEGIN SELECT RAISE(ABORT, 'Une matière enseignée ne peut pas changer de classe'); END;

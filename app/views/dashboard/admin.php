@@ -5,6 +5,8 @@
  * @var int $page
  * @var int $totalPages
  * @var string $base
+ * @var array{classe: array<int, \flight\util\Collection|array<string, mixed>>} $filterOptions
+ * @var array<string, string> $filters
  */
 
 // Couleur selon la note : 14+ vert, 10 a 14 jaune, sous 10 rouge
@@ -19,12 +21,31 @@ $niveau = function ($moyenne): string {
     <div class="panel__head">
         <h2>Moyennes des élèves</h2>
         <span class="muted"><?= $totalNotes ?> résultat<?= $totalNotes > 1 ? 's' : '' ?></span>
+        <a class="btn" href="<?= htmlspecialchars($base . '/admin/gestion', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Gérer classes, matières et élèves</a>
     </div>
+
+    <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
+        <label class="list-filters__field">
+            <span>Classe</span>
+            <select name="classe" data-filter-key="classe">
+                <option value="">Toutes</option>
+                <?php foreach ($filterOptions['classe'] as $classe): ?>
+                    <option value="<?= (int) $classe['id'] ?>" <?= $filters['classe'] === (string) $classe['id'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $classe['libelle'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <button class="btn" type="submit">Filtrer</button>
+        <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
+    </form>
 
     <?php if (empty($notes)): ?>
         <div class="empty">
-            <p>Aucune note pour le moment.</p>
-            <span>Les notes apparaîtront ici dès qu'elles seront saisies.</span>
+            <?php if ($filters['classe'] !== ''): ?>
+                <p>Aucun élève ne correspond à cette classe.</p>
+            <?php else: ?>
+                <p>Aucune note pour le moment.</p>
+                <span>Les notes apparaîtront ici dès qu'elles seront saisies.</span>
+            <?php endif; ?>
         </div>
     <?php else: ?>
         <div class="table-wrap">
@@ -42,7 +63,7 @@ $niveau = function ($moyenne): string {
                     <?php
                         $moyenne = (float) $n['moyenne'];
                     ?>
-                    <tr data-search="<?= htmlspecialchars(strtolower($n['eleve'] . ' ' . $n['matricule'] . ' ' . $n['classe'])) ?>">
+                    <tr data-search="<?= htmlspecialchars(strtolower($n['eleve'] . ' ' . $n['matricule'] . ' ' . $n['classe']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-classe="<?= (int) $n['classe_id'] ?>">
                         <td>
                             <div class="cell-main"><?= htmlspecialchars($n['eleve']) ?></div>
                             <div class="cell-sub mono"><?= htmlspecialchars($n['matricule']) ?></div>
@@ -55,7 +76,7 @@ $niveau = function ($moyenne): string {
                             </div>
                         </td>
                         <td>
-                            <a class="btn" href="<?= htmlspecialchars($base . '/admin/eleves/' . (int) $n['eleve_id'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Voir les notes</a>
+                            <a class="btn" href="<?= htmlspecialchars($base . '/admin/eleves/' . (int) $n['eleve_id'] . '/notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Voir les notes</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -63,13 +84,21 @@ $niveau = function ($moyenne): string {
             </table>
         </div>
         <?php if ($totalPages > 1): ?>
+            <?php
+                $previousParams = ['page' => $page - 1];
+                $nextParams = ['page' => $page + 1];
+                if ($filters['classe'] !== '') {
+                    $previousParams['classe'] = $filters['classe'];
+                    $nextParams['classe'] = $filters['classe'];
+                }
+            ?>
             <nav class="pagination" aria-label="Pagination des moyennes">
                 <?php if ($page > 1): ?>
-                    <a class="btn" href="?page=<?= $page - 1 ?>" rel="prev">Précédent</a>
+                    <a class="btn" href="?<?= htmlspecialchars(http_build_query($previousParams), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="prev">Précédent</a>
                 <?php endif; ?>
                 <span class="muted">Page <?= $page ?> sur <?= $totalPages ?></span>
                 <?php if ($page < $totalPages): ?>
-                    <a class="btn" href="?page=<?= $page + 1 ?>" rel="next">Suivant</a>
+                    <a class="btn" href="?<?= htmlspecialchars(http_build_query($nextParams), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="next">Suivant</a>
                 <?php endif; ?>
             </nav>
         <?php endif; ?>
