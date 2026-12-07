@@ -46,11 +46,13 @@ class NoteController
 
         if (($user['role'] ?? null) !== 'admin') {
             $this->app->halt(403, 'Vous n\'êtes pas autorisé à accéder à cette page.');
+            return;
         }
 
         $eleveId = (int) $eleve_id;
         if ($eleveId < 1) {
             $this->app->halt(404, 'Élève introuvable.');
+            return;
         }
 
         $model = new NoteModel($this->db);

@@ -28,16 +28,23 @@ final class DashboardController
     public function index(): void
     {
         $user = $this->session->get('user');
+        if (!is_array($user)) {
+            $this->app->halt(403, 'Accès refusé.');
+            return;
+        }
 
-        switch ($user['role']) {
+        switch ($user['role'] ?? null) {
             case 'eleve':
                 $this->dashboardEleve($user);
                 break;
             case 'professeur':
                 $this->app->render('dashboard/professeur', ['user' => $user, 'csrf' => $this->csrf()]);
                 break;
-            default:
+            case 'admin':
                 $this->dashboardAdmin($user);
+                break;
+            default:
+                $this->app->halt(403, 'Accès refusé.');
         }
     }
 
@@ -50,12 +57,14 @@ final class DashboardController
         }
         if (($user['role'] ?? null) !== 'eleve') {
             $this->app->halt(403, 'Accès réservé aux élèves.');
+            return;
         }
 
         // L'identifiant de l'élève vient de la session, jamais de l'URL
         $eleveId = $this->policy->eleveIdOf($user);
         if ($eleveId === null) {
             $this->app->halt(404, 'Aucune fiche élève liée à ce compte.');
+            return;
         }
 
         $notes = $this->db->fetchAll(
@@ -116,6 +125,7 @@ final class DashboardController
         $eleveId = $this->policy->eleveIdOf($user);
         if ($eleveId === null) {
             $this->app->halt(404, 'Aucune fiche élève liée à ce compte.');
+            return;
         }
 
         $moyennes = $this->db->fetchAll(

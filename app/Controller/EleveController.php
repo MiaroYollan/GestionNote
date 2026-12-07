@@ -31,20 +31,19 @@ final class EleveController
         $eleveId = (int) $id;
 
         // 1) Droit d'abord : le même 403 que l'élève existe ou non (on ne révèle rien)
-        if (!$this->policy->canViewEleve($user, $eleveId)) {
+        if (!is_array($user) || !$this->policy->canViewEleve($user, $eleveId)) {
             $this->app->halt(403, 'Accès refusé.');
+            return;
         }
 
         // 2) Existence ensuite
         $eleve = new EleveModel($this->db);
         $eleves = $eleve->eq('id', (int) $id)->orderByColumn('date_naissance', 'DESC')->findAll();
-        // if (empty($eleve)) {
-        //     $this->app->halt(404, 'Élève introuvable.');
-        // }
+        if (empty($eleves)) {
+            $this->app->halt(404, 'Élève introuvable.');
+            return;
+        }
 
-        // echo 'Fiche de ' . htmlspecialchars($eleves['prenom'] . ' ' . $eleves['nom']);
         $this->app->json($eleves, 200, true, 'utf-8', JSON_PRETTY_PRINT);
-        
-        // la vraie vue viendra à l'étape 5
     }
 }
