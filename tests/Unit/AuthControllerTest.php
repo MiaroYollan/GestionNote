@@ -52,4 +52,68 @@ class AuthControllerTest extends TestCase
         $controller = new AuthController($app, $db, $session);
         $controller->showLogin();
     }
+
+    public function testLogoutRejectsMissingOrInvalidCsrfToken(): void
+    {
+        $request = new \stdClass();
+        $request->data = (object) ['csrf' => 'invalid-token'];
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'halt', 'redirect'])
+            ->getMock();
+        $app->expects($this->once())->method('request')->willReturn($request);
+        $app->expects($this->once())
+            ->method('halt')
+            ->with(403, 'Jeton de sécurité invalide.');
+        $app->expects($this->never())->method('redirect');
+
+        $db = $this->getMockBuilder(SimplePdo::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'clear', 'regenerate', 'commit'])
+            ->getMock();
+        $session->expects($this->once())
+            ->method('get')
+            ->with('csrf')
+            ->willReturn('expected-token');
+        $session->expects($this->never())->method('clear');
+        $session->expects($this->never())->method('regenerate');
+        $session->expects($this->never())->method('commit');
+
+        (new AuthController($app, $db, $session))->logout();
+    }
+
+    public function testLogoutClearsSessionAndRotatesItsIdAfterValidCsrf(): void
+    {
+        $request = new \stdClass();
+        $request->data = (object) ['csrf' => 'expected-token'];
+
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'halt', 'redirect'])
+            ->getMock();
+        $app->expects($this->once())->method('request')->willReturn($request);
+        $app->expects($this->never())->method('halt');
+        $app->expects($this->once())->method('redirect')->with('/login');
+
+        $db = $this->getMockBuilder(SimplePdo::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'clear', 'regenerate', 'commit'])
+            ->getMock();
+        $session->expects($this->once())
+            ->method('get')
+            ->with('csrf')
+            ->willReturn('expected-token');
+        $session->expects($this->once())->method('clear');
+        $session->expects($this->once())->method('regenerate')->with(true);
+        $session->expects($this->once())->method('commit');
+
+        (new AuthController($app, $db, $session))->logout();
+    }
 }

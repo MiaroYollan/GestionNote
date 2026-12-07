@@ -8,6 +8,7 @@ use App\Utils\AccessPolicy;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use App\Model\ClasseModel;
 use App\Model\DashboardModel;
 
 final class DashboardController
@@ -28,16 +29,23 @@ final class DashboardController
     public function index(): void
     {
         $user = $this->session->get('user');
+        if (!is_array($user)) {
+            $this->app->halt(403, 'Accès refusé.');
+            return;
+        }
 
-        switch ($user['role']) {
+        switch ($user['role'] ?? null) {
             case 'eleve':
                 $this->dashboardEleve($user);
                 break;
             case 'professeur':
-                $this->app->render('dashboard/professeur', ['user' => $user, 'csrf' => $this->csrf()]);
+                $this->dashboardProfesseur($user);
+                break;
+            case 'admin':
+                $this->dashboardAdmin($user);
                 break;
             default:
-                $this->dashboardAdmin($user);
+                $this->app->halt(403, 'Accès refusé.');
         }
     }
 
@@ -50,12 +58,14 @@ final class DashboardController
         }
         if (($user['role'] ?? null) !== 'eleve') {
             $this->app->halt(403, 'Accès réservé aux élèves.');
+            return;
         }
 
         // L'identifiant de l'élève vient de la session, jamais de l'URL
         $eleveId = $this->policy->eleveIdOf($user);
         if ($eleveId === null) {
             $this->app->halt(404, 'Aucune fiche élève liée à ce compte.');
+            return;
         }
 
         $notes = $this->db->fetchAll(
@@ -67,9 +77,10 @@ final class DashboardController
         );
 
         $csrf = $this->csrf();
+        $base = rtrim((string) $this->app->request()->base, '/');
         $content = $this->app->view()->fetch('eleve/mes_note', [
             'notes' => $notes,
-            'base'  => rtrim($this->app->request()->base, '/'),
+            'base'  => $base,
         ]);
 
         $this->app->render('layout', [
@@ -78,6 +89,35 @@ final class DashboardController
             'user'    => $user,
             'content' => $content,
             'csrf'    => $csrf,
+            'base'    => $base,
+        ]);
+    }
+
+    /** @param array<string, mixed> $user */
+    private function dashboardProfesseur(array $user): void
+    {
+        $classIds = array_map(static function ($class): int {
+            return (int) $class['id'];
+        }, $this->policy->classesFor($user));
+        $classes = (new ClasseModel($this->db))->summaries(
+            $classIds,
+            $this->policy->professeurIdOf($user) ?? 0
+        );
+
+        $csrf = $this->csrf();
+        $base = rtrim((string) $this->app->request()->base, '/');
+        $content = $this->app->view()->fetch('dashboard/professeur', [
+            'classes' => $classes,
+            'base' => $base,
+        ]);
+        $this->app->render('layout', [
+            'title' => 'Espace professeur',
+            'page' => 'dashboard',
+            'user' => $user,
+            'csrf' => $csrf,
+            'base' => $base,
+            'content' => $content,
+            'hideSearch' => true,
         ]);
     }
 
@@ -105,9 +145,12 @@ final class DashboardController
             'base'  => rtrim($this->app->request()->base, '/'),
         ]);
         $this->app->render('layout', [
+            'title'   => 'Tableau de bord',
+            'page'    => 'dashboard',
             'user'    => $user,
             'content' => $content,
             'csrf'    => $csrf,
+            'base'    => rtrim((string) $this->app->request()->base, '/'),
         ]);
     }
     /** @param array<string, mixed> $user */
@@ -116,6 +159,7 @@ final class DashboardController
         $eleveId = $this->policy->eleveIdOf($user);
         if ($eleveId === null) {
             $this->app->halt(404, 'Aucune fiche élève liée à ce compte.');
+            return;
         }
 
         $moyennes = $this->db->fetchAll(
@@ -141,12 +185,16 @@ final class DashboardController
             'user'     => $user,
             'moyennes' => $moyennes,
             'generale' => $generale,
+            'base'     => rtrim((string) $this->app->request()->base, '/'),
         ]);
 
         $this->app->render('layout', [
+            'title'   => 'Tableau de bord',
+            'page'    => 'dashboard',
             'user'    => $user,
             'content' => $content,
             'csrf'    => $csrf,
+            'base'    => rtrim((string) $this->app->request()->base, '/'),
         ]);
     }
 

@@ -4,15 +4,17 @@
  * @var array<string, mixed> $user
  * @var string $csrf
  * @var string|null $title
+ * @var string $base
  */
-$base = rtrim(Flight::request()->base, '/');
+$base = isset($base) ? rtrim($base, '/') : '';
+$page = $page ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($title ?? 'Notes') ?> | Mes notes</title>
+    <title><?= htmlspecialchars($title ?? 'Tableau de bord', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> | Mes notes</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,18 +26,22 @@ $base = rtrim(Flight::request()->base, '/');
 <body>
 <div class="app" id="app">
     <div class="app__main">
-        <?php include __DIR__ . '/partials/header.php'; ?>
+        <?php include __DIR__ . '/partials/sidebar.php'; ?>
+        <div class="overlay" id="overlay" aria-hidden="true"></div>
+        <div class="app__content">
+            <?php include __DIR__ . '/partials/header.php'; ?>
 
-        <main class="content">
-            <div class="container">
-                <?= $content ?>
-            </div>
-        </main>
+            <main class="content">
+                <div class="container">
+                    <?= $content ?>
+                </div>
+            </main>
 
-        <?php include __DIR__ . '/partials/footer.php'; ?>
+            <?php include __DIR__ . '/partials/footer.php'; ?>
+        </div>
     </div>
 </div>
 
-<script src="<?= $base ?>/assets/js/app.js"></script>
+<script src="<?= htmlspecialchars($base, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/assets/js/app.js"></script>
 </body>
 </html>
