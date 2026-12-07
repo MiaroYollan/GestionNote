@@ -8,6 +8,7 @@ use App\Utils\AccessPolicy;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use App\Model\EleveModel;
 
 final class EleveController
 {
@@ -35,15 +36,15 @@ final class EleveController
         }
 
         // 2) Existence ensuite
-        $eleve = $this->db->fetchRow(
-            'SELECT * FROM eleves WHERE id = ? AND supprime_le IS NULL',
-            [$eleveId]
-        );
-        if (empty($eleve)) {
-            $this->app->halt(404, 'Élève introuvable.');
-        }
+        $eleve = new EleveModel($this->db);
+        $eleves = $eleve->eq('id', (int) $id)->orderByColumn('date_naissance', 'DESC')->findAll();
+        // if (empty($eleve)) {
+        //     $this->app->halt(404, 'Élève introuvable.');
+        // }
 
-        echo 'Fiche de ' . htmlspecialchars($eleve['prenom'] . ' ' . $eleve['nom']);
+        // echo 'Fiche de ' . htmlspecialchars($eleves['prenom'] . ' ' . $eleves['nom']);
+        $this->app->json($eleves, 200, true, 'utf-8', JSON_PRETTY_PRINT);
+        
         // la vraie vue viendra à l'étape 5
     }
 }

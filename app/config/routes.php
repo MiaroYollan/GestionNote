@@ -13,6 +13,7 @@ use App\Controller\DashboardController;
 use App\Controller\EleveController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\NoteController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\EleveMiddleware;
@@ -45,6 +46,7 @@ $router->group('', function (Router $router) use ($config, $app) {
 
         $router->post('/logout',   [AuthController::class, 'logout']);
         $router->get('/dashboard', [DashboardController::class, 'index']);
+        $router->get('/notes', [NoteController::class, 'index']);
 
         // Fiche d'un élève : le droit est vérifié dans le contrôleur (AccessPolicy)
         // Élève = sa propre fiche, professeur = ses classes, admin = tout
@@ -68,6 +70,10 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/utilisateurs', function () {
                 echo 'Espace administration';
             });
+            
+        }, [AdminMiddleware::class]);
+        $router->group('/admin/eleves', function(Router $router){
+            $router->get('/@id:[0-9]+',[NoteController::class, 'show']);
         }, [AdminMiddleware::class]);
 
     }, [AuthMiddleware::class]);
