@@ -55,25 +55,34 @@ class DashboardModel extends ActiveRecord
     }
 
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
-    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null): array
+    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null, string $query = '', string $sort = 'matricule', string $direction = 'asc'): array
     {
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
-        $classFilter = $classeId !== null ? ' WHERE classe_id = ?' : '';
+        $conditions = [];
         $params = $classeId !== null ? [$classeId] : [];
+        if ($classeId !== null) $conditions[] = 'classe_id = ?';
+        if ($query !== '') { $conditions[] = '(eleve LIKE ? OR matricule LIKE ? OR classe LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%', '%' . $query . '%'); }
+        $classFilter = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $sortColumns = ['eleve' => 'eleve', 'matricule' => 'matricule', 'classe' => 'classe', 'moyenne' => 'moyenne'];
+        $sortColumn = $sortColumns[$sort] ?? 'matricule';
+        $sortDirection = $direction === 'desc' ? 'DESC' : 'ASC';
 
         return $this->db->fetchAll(
             $this->currentAverageSql() .
             ' SELECT eleve_id, eleve, classe_id, classe, matricule, moyenne FROM moyennes' . $classFilter .
-            ' ORDER BY matricule ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            ' ORDER BY ' . $sortColumn . ' ' . $sortDirection . ', eleve_id ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
             $params
         );
     }
 
-    public function getTotalMoyennes(?int $classeId = null): int
+    public function getTotalMoyennes(?int $classeId = null, string $query = ''): int
     {
-        $classFilter = $classeId !== null ? ' WHERE classe_id = ?' : '';
+        $conditions = [];
         $params = $classeId !== null ? [$classeId] : [];
+        if ($classeId !== null) $conditions[] = 'classe_id = ?';
+        if ($query !== '') { $conditions[] = '(eleve LIKE ? OR matricule LIKE ? OR classe LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%', '%' . $query . '%'); }
+        $classFilter = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $result = $this->db->fetchRow(
             $this->currentAverageSql() . ' SELECT COUNT(*) AS total FROM moyennes' . $classFilter,
             $params

@@ -21,13 +21,6 @@ $name = (string) ($user['name'] ?? $user['email'] ?? 'Utilisateur');
     <h1 class="topbar__title"><?= htmlspecialchars($title ?? 'Tableau de bord', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1>
 
     <div class="topbar__actions">
-        <?php if (empty($hideSearch)): ?>
-        <label class="search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-            <input type="search" id="search" placeholder="Rechercher" autocomplete="off">
-        </label>
-        <?php endif; ?>
-
         <div class="topbar__account">
             <div class="topbar__identity">
                 <strong><?= htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>

@@ -124,11 +124,28 @@ final class DashboardController
             $classIds,
             $this->policy->professeurIdOf($user) ?? 0
         );
+        $query = $this->searchDashboardQuery();
+        $sort = $this->dashboardSort(['classe', 'niveau', 'effectif', 'evaluations', 'moyenne'], 'classe');
+        $direction = $this->dashboardDirection();
+        $filteredClasses = $query === '' ? $classes : array_values(array_filter($classes, static function ($class) use ($query): bool {
+            return mb_stripos(implode(' ', [(string) ($class['nom'] ?? ''), (string) ($class['niveau'] ?? ''), (string) ($class['matieres'] ?? '')]), $query) !== false;
+        }));
+        $sortKeys = ['classe' => 'nom', 'niveau' => 'niveau', 'effectif' => 'effectif', 'evaluations' => 'evaluations', 'moyenne' => 'moyenne'];
+        $sortKey = $sortKeys[$sort];
+        usort($filteredClasses, static function ($a, $b) use ($sortKey, $direction): int {
+            $left = $a[$sortKey] ?? null; $right = $b[$sortKey] ?? null;
+            $comparison = is_numeric($left) && is_numeric($right) ? (float) $left <=> (float) $right : strcasecmp((string) $left, (string) $right);
+            return $direction === 'desc' ? -$comparison : $comparison;
+        });
 
         $csrf = $this->csrf();
         $base = rtrim((string) $this->app->request()->base, '/');
         $content = $this->app->view()->fetch('dashboard/professeur', [
             'classes' => $classes,
+            'filteredClasses' => $filteredClasses,
+            'query' => $query,
+            'sort' => $sort,
+            'direction' => $direction,
             'base' => $base,
         ]);
         $this->app->render('layout', [
@@ -156,12 +173,15 @@ final class DashboardController
             }
         }
         $perPage = 10;
-        $totalNotes = $model->getTotalMoyennes($classeId);
+        $query = $this->searchDashboardQuery();
+        $sort = $this->dashboardSort(['eleve', 'matricule', 'classe', 'moyenne'], 'matricule');
+        $direction = $this->dashboardDirection();
+        $totalNotes = $model->getTotalMoyennes($classeId, $query);
         $totalPages = max(1, (int) ceil($totalNotes / $perPage));
         $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
         $page = is_int($requestedPage) ? max(1, $requestedPage) : 1;
         $page = min($page, $totalPages);
-        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId);
+        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId, $query, $sort, $direction);
 
         $csrf = $this->csrf();
 
@@ -173,6 +193,9 @@ final class DashboardController
             'totalPages'  => $totalPages,
             'filterOptions' => ['classe' => $classes],
             'filters' => ['classe' => $classeId === null ? '' : (string) $classeId],
+            'query' => $query,
+            'sort' => $sort,
+            'direction' => $direction,
             'csrf'  => $csrf,
             'base'  => rtrim($this->app->request()->base, '/'),
         ]);
@@ -184,6 +207,24 @@ final class DashboardController
             'csrf'    => $csrf,
             'base'    => rtrim((string) $this->app->request()->base, '/'),
         ]);
+    }
+
+    private function searchDashboardQuery(): string
+    {
+        $query = $this->app->request()->query->q ?? '';
+        return is_string($query) ? trim(mb_substr($query, 0, 100)) : '';
+    }
+
+    /** @param array<int, string> $allowed */
+    private function dashboardSort(array $allowed, string $default): string
+    {
+        $sort = $this->app->request()->query->tri ?? $default;
+        return is_string($sort) && in_array($sort, $allowed, true) ? $sort : $default;
+    }
+
+    private function dashboardDirection(): string
+    {
+        return ($this->app->request()->query->ordre ?? '') === 'desc' ? 'desc' : 'asc';
     }
     /** @param array<string, mixed> $user */
     private function dashboardEleve(array $user): void

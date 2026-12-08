@@ -9,7 +9,6 @@ window.addEventListener('pageshow', event => {
 });
 
 // Recherche globale et filtres locaux des listes.
-const search = document.getElementById('search');
 const normalizeSearch = value => String(value ?? '')
     .toLocaleLowerCase('fr')
     .normalize('NFD')
@@ -27,7 +26,7 @@ document.querySelectorAll('[data-list-filter]').forEach(filterBar => {
     const total = Number(filterBar.dataset.filterTotal) || rows.length;
 
     const applyFilters = () => {
-        const query = normalizeSearch(search?.value.trim());
+        const query = '';
         let visible = 0;
 
         rows.forEach(row => {
@@ -61,7 +60,7 @@ document.querySelectorAll('table').forEach(table => {
     if (rows.length === 0) return;
 
     filterTables.set(table, () => {
-        const query = normalizeSearch(search?.value.trim());
+        const query = '';
         rows.forEach(row => {
             const searchableText = normalizeSearch(row.dataset.search || row.textContent);
             row.hidden = query !== '' && !searchableText.includes(query);
@@ -70,4 +69,12 @@ document.querySelectorAll('table').forEach(table => {
     filterTables.get(table)();
 });
 
-search?.addEventListener('input', () => filterTables.forEach(apply => apply()));
+
+// Recherche dans les dashboards : conserve les paramètres de filtre et attend une courte pause.
+document.querySelectorAll('input[data-debounce][name="q"]').forEach(input => {
+    let timer;
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => input.form?.requestSubmit(), 350);
+    });
+});

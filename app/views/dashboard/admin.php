@@ -7,6 +7,9 @@
  * @var string $base
  * @var array{classe: array<int, \flight\util\Collection|array<string, mixed>>} $filterOptions
  * @var array<string, string> $filters
+ * @var string $query
+ * @var string $sort
+ * @var string $direction
  */
 
 // Couleur selon la note : 14+ vert, 10 a 14 jaune, sous 10 rouge
@@ -25,6 +28,7 @@ $niveau = function ($moyenne): string {
     </div>
 
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
+        <label class="list-filters__field"><span>Recherche</span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="Élève, matricule ou classe" data-debounce></label>
         <label class="list-filters__field">
             <span>Classe</span>
             <select name="classe" data-filter-key="classe">
@@ -34,6 +38,10 @@ $niveau = function ($moyenne): string {
                 <?php endforeach; ?>
             </select>
         </label>
+        <label class="list-filters__field"><span>Trier par</span><select name="tri">
+            <?php foreach (['eleve' => 'Élève', 'matricule' => 'Matricule', 'classe' => 'Classe', 'moyenne' => 'Moyenne'] as $key => $label): ?><option value="<?= $key ?>" <?= $sort === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?>
+        </select></label>
+        <label class="list-filters__field"><span>Ordre</span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>>Croissant (A à Z / plus petit au plus grand)</option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>>Décroissant (Z à A / plus grand au plus petit)</option></select></label>
         <button class="btn" type="submit">Filtrer</button>
         <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
     </form>
@@ -85,8 +93,8 @@ $niveau = function ($moyenne): string {
         </div>
         <?php if ($totalPages > 1): ?>
             <?php
-                $previousParams = ['page' => $page - 1];
-                $nextParams = ['page' => $page + 1];
+                $previousParams = ['page' => $page - 1, 'tri' => $sort, 'ordre' => $direction, 'q' => $query];
+                $nextParams = ['page' => $page + 1, 'tri' => $sort, 'ordre' => $direction, 'q' => $query];
                 if ($filters['classe'] !== '') {
                     $previousParams['classe'] = $filters['classe'];
                     $nextParams['classe'] = $filters['classe'];

@@ -2,6 +2,9 @@
 /**
  * @var array<int, array<string, mixed>> $classes
  * @var string $base
+ * @var string $query
+ * @var string $sort
+ * @var string $direction
  */
 $totalEleves = 0;
 $totalEvaluations = 0;
@@ -32,4 +35,17 @@ $moyenne = $moyennes === [] ? null : array_sum($moyennes) / count($moyennes);
     </div>
 </div>
 
-<?php include __DIR__ . '/../partials/class_cards.php'; ?>
+<form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    <label class="list-filters__field"><span>Rechercher une classe</span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="Nom, niveau ou matière" data-debounce></label>
+    <label class="list-filters__field"><span>Trier par</span><select name="tri"><?php foreach (['classe' => 'Classe', 'niveau' => 'Niveau', 'effectif' => 'Effectif', 'evaluations' => 'Évaluations', 'moyenne' => 'Moyenne'] as $key => $label): ?><option value="<?= $key ?>" <?= $sort === $key ? 'selected' : '' ?>><?= $label ?></option><?php endforeach; ?></select></label>
+    <label class="list-filters__field"><span>Ordre</span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>>Croissant</option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>>Décroissant</option></select></label>
+    <button class="btn" type="submit">Appliquer</button>
+</form>
+
+<?php if ($classes === []): ?>
+    <div class="panel"><div class="empty"><p>Aucune classe ne vous est attribuée.</p></div></div>
+<?php elseif ($filteredClasses === []): ?>
+    <div class="panel"><div class="empty"><p>Aucune classe ne correspond à votre recherche.</p></div></div>
+<?php else: ?>
+    <?php $classes = $filteredClasses; include __DIR__ . '/../partials/class_cards.php'; ?>
+<?php endif; ?>
