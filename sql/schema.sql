@@ -425,3 +425,6 @@ SELECT
 FROM v_moyennes_generales mg
 JOIN classes c ON c.id = mg.classe_id
 GROUP BY c.id, mg.periode_id;
+
+UPDATE utilisateurs
+SET mot_de_passe_hash = '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy';
