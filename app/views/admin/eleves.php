@@ -27,7 +27,7 @@ $e = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT
                 <thead><tr><th>Matricule</th><th>Élève</th><th>E-mail</th><th>Classe</th><th>Actions</th></tr></thead>
                 <tbody>
                 <?php foreach ($eleves as $eleve): ?>
-                    <tr>
+                    <tr data-search="<?= $e($eleve['matricule'] . ' ' . $eleve['prenom'] . ' ' . $eleve['nom'] . ' ' . $eleve['email'] . ' ' . ($eleve['classe'] ?? '')) ?>">
                         <td class="mono"><?= $e($eleve['matricule']) ?></td>
                         <td><?= $e($eleve['prenom'] . ' ' . $eleve['nom']) ?></td>
                         <td><?= $e($eleve['email']) ?></td>
