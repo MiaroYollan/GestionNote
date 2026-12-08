@@ -55,5 +55,6 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
             <p class="auth-switch">Pas de compte ? <a class="auth-link" href="<?= $escape($base_url . 'register') ?>">S'inscrire</a></p>
         </section>
     </main>
+    <script src="<?= $escape($base_url . 'assets/js/app.js') ?>" defer></script>
 </body>
 </html>

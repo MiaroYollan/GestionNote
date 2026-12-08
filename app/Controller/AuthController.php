@@ -21,8 +21,9 @@ final class AuthController
     // ---------- Connexion ----------
     public function showLogin(): void
     {
+        $this->preventAuthPageCaching();
         if (is_array($this->session->get('user'))) {
-            $this->app->redirect('/');
+            $this->app->redirect('/dashboard');
             return;
         }
         $this->app->render('auth/login', ['csrf' => $this->csrf(), 'error' => null, 'old' => ['email' => '']]);
@@ -30,6 +31,12 @@ final class AuthController
 
     public function login(): void
     {
+        $this->preventAuthPageCaching();
+        if (is_array($this->session->get('user'))) {
+            $this->app->redirect('/dashboard');
+            return;
+        }
+
         $data  = $this->app->request()->data;
         $email = strtolower(trim((string) ($data->email ?? '')));
         $pass  = (string) ($data->password ?? '');
@@ -92,6 +99,12 @@ final class AuthController
     // ---------- Inscription ----------
     public function showRegister(): void
     {
+        $this->preventAuthPageCaching();
+        if (is_array($this->session->get('user'))) {
+            $this->app->redirect('/dashboard');
+            return;
+        }
+
         $this->app->render('auth/register', [
             'csrf' => $this->csrf(),
             'errors' => [],
@@ -101,6 +114,12 @@ final class AuthController
 
     public function register(): void
     {
+        $this->preventAuthPageCaching();
+        if (is_array($this->session->get('user'))) {
+            $this->app->redirect('/dashboard');
+            return;
+        }
+
         $data   = $this->app->request()->data;
         $old    = [
             'nom'    => trim((string) ($data->nom ?? '')),
@@ -171,7 +190,17 @@ final class AuthController
     // ---------- Outils privés ----------
     private function loginError(string $msg, string $email): void
     {
+        $this->preventAuthPageCaching();
         $this->app->render('auth/login', ['csrf' => $this->csrf(), 'error' => $msg, 'old' => ['email' => $email]]);
+    }
+
+    private function preventAuthPageCaching(): void
+    {
+        $this->app->response()->header([
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
     }
 
     private function csrf(): string
