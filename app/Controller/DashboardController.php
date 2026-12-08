@@ -10,6 +10,7 @@ use flight\Engine;
 use flight\Session;
 use App\Model\ClasseModel;
 use App\Model\DashboardModel;
+use App\Model\NoteModel;
 
 final class DashboardController
 {
@@ -68,18 +69,18 @@ final class DashboardController
             return;
         }
 
-        $notes = $this->db->fetchAll(
-            'SELECT matiere, evaluation, date_evaluation, valeur, bareme, note_sur_20, absent
-             FROM v_notes_detail
-             WHERE eleve_id = ?
-             ORDER BY date_evaluation DESC',
-            [$eleveId]
-        );
+        $allNotes = (new NoteModel($this->db))->getDetailsForEleve($eleveId);
+        $filterOptions = $this->noteFilterOptions($allNotes);
+        $filters = $this->selectedNoteFilters($filterOptions);
+        $notes = $this->filterNotes($allNotes, $filters);
 
         $csrf = $this->csrf();
         $base = rtrim((string) $this->app->request()->base, '/');
         $content = $this->app->view()->fetch('eleve/mes_note', [
             'notes' => $notes,
+            'totalNotes' => count($allNotes),
+            'filterOptions' => $filterOptions,
+            'filters' => $filters,
             'base'  => $base,
         ]);
 
@@ -125,13 +126,22 @@ final class DashboardController
     private function dashboardAdmin(array $user): void
     {
         $model = new DashboardModel($this->db);
+        $classes = $model->getClasses();
+        $requestedClass = $this->app->request()->query->classe ?? '';
+        $classeId = null;
+        foreach ($classes as $class) {
+            if (is_string($requestedClass) && (string) $class['id'] === $requestedClass) {
+                $classeId = (int) $class['id'];
+                break;
+            }
+        }
         $perPage = 10;
-        $totalNotes = $model->getTotalMoyennes();
+        $totalNotes = $model->getTotalMoyennes($classeId);
         $totalPages = max(1, (int) ceil($totalNotes / $perPage));
         $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
         $page = is_int($requestedPage) ? max(1, $requestedPage) : 1;
         $page = min($page, $totalPages);
-        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage);
+        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId);
 
         $csrf = $this->csrf();
 
@@ -141,6 +151,8 @@ final class DashboardController
             'totalNotes'  => $totalNotes,
             'page'        => $page,
             'totalPages'  => $totalPages,
+            'filterOptions' => ['classe' => $classes],
+            'filters' => ['classe' => $classeId === null ? '' : (string) $classeId],
             'csrf'  => $csrf,
             'base'  => rtrim($this->app->request()->base, '/'),
         ]);
@@ -162,13 +174,21 @@ final class DashboardController
             return;
         }
 
-        $moyennes = $this->db->fetchAll(
-            'SELECT matiere, moyenne_matiere, periode_id
-             FROM v_moyennes_matiere
-             WHERE eleve_id = ?
-             ORDER BY matiere',
-            [$eleveId]
-        );
+        $allMoyennes = (new DashboardModel($this->db))->getMoyennesEleve($eleveId);
+        $matiereOptions = [];
+        foreach ($allMoyennes as $moyenne) {
+            $matiere = (string) $moyenne['matiere'];
+            $matiereOptions[$matiere] = $matiere;
+        }
+        $requestedMatiere = $this->app->request()->query->matiere ?? '';
+        $selectedMatiere = is_string($requestedMatiere) && isset($matiereOptions[$requestedMatiere])
+            ? $requestedMatiere
+            : '';
+        $moyennes = $selectedMatiere === ''
+            ? $allMoyennes
+            : array_values(array_filter($allMoyennes, static function ($moyenne) use ($selectedMatiere): bool {
+                return (string) $moyenne['matiere'] === $selectedMatiere;
+            }));
 
         $generale = $this->db->fetchRow(
             'SELECT moyenne_generale, rang
@@ -185,6 +205,9 @@ final class DashboardController
             'user'     => $user,
             'moyennes' => $moyennes,
             'generale' => $generale,
+            'totalMoyennes' => count($allMoyennes),
+            'filterOptions' => ['matiere' => array_values($matiereOptions)],
+            'filters' => ['matiere' => $selectedMatiere],
             'base'     => rtrim((string) $this->app->request()->base, '/'),
         ]);
 
@@ -207,5 +230,64 @@ final class DashboardController
         }
 
         return $token;
+    }
+
+    /** @param array<int, \flight\util\Collection|array<string, mixed>> $notes
+     *  @return array<string, array<int, string>>
+     */
+    private function noteFilterOptions(array $notes): array
+    {
+        $options = ['classe' => [], 'matiere' => [], 'evaluation' => [], 'statut' => []];
+        foreach ($notes as $note) {
+            $status = (int) ($note['absent'] ?? 0) === 1
+                ? 'Absent'
+                : (($note['note_id'] ?? null) === null || ($note['note_sur_20'] ?? null) === null ? 'Non noté' : 'Noté');
+            foreach (['classe', 'matiere', 'evaluation'] as $key) {
+                $value = (string) ($note[$key] ?? '');
+                if ($value !== '') {
+                    $options[$key][$value] = $value;
+                }
+            }
+            $options['statut'][$status] = $status;
+        }
+
+        $options['classe'] = array_values($options['classe']);
+        $options['matiere'] = array_values($options['matiere']);
+        $options['evaluation'] = array_values($options['evaluation']);
+        $options['statut'] = array_values($options['statut']);
+
+        return $options;
+    }
+
+    /** @param array<string, array<int, string>> $options
+     *  @return array<string, string>
+     */
+    private function selectedNoteFilters(array $options): array
+    {
+        $selected = [];
+        foreach ($options as $key => $values) {
+            $requested = $this->app->request()->query->{$key} ?? '';
+            $selected[$key] = is_string($requested) && in_array($requested, $values, true) ? $requested : '';
+        }
+
+        return $selected;
+    }
+
+    /** @param array<int, \flight\util\Collection|array<string, mixed>> $notes
+     *  @param array<string, string> $filters
+     *  @return array<int, \flight\util\Collection|array<string, mixed>>
+     */
+    private function filterNotes(array $notes, array $filters): array
+    {
+        return array_values(array_filter($notes, static function ($note) use ($filters): bool {
+            $status = (int) ($note['absent'] ?? 0) === 1
+                ? 'Absent'
+                : (($note['note_id'] ?? null) === null || ($note['note_sur_20'] ?? null) === null ? 'Non noté' : 'Noté');
+
+            return ($filters['classe'] === '' || (string) ($note['classe'] ?? '') === $filters['classe'])
+                && ($filters['matiere'] === '' || (string) ($note['matiere'] ?? '') === $filters['matiere'])
+                && ($filters['evaluation'] === '' || (string) ($note['evaluation'] ?? '') === $filters['evaluation'])
+                && ($filters['statut'] === '' || $status === $filters['statut']);
+        }));
     }
 }

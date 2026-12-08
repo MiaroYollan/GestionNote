@@ -56,15 +56,21 @@ class NoteController
         }
 
         $model = new NoteModel($this->db);
-        $notes = $model->eq('eleve_id', $eleveId)
-            ->orderByColumn('date_evaluation', 'DESC')
-            ->findAll();
+        $allNotes = $model->getDetailsForEleve($eleveId);
+        $filterOptions = $this->filterOptions($allNotes);
+        $filters = $this->selectedFilters($filterOptions);
+        $notes = $this->filterNotes($allNotes, $filters);
 
         $csrf = $this->csrf();
         $base = rtrim($this->app->request()->base, '/');
         $content = $this->app->view()->fetch('admin/noteEleve', [
             'notes' => $notes,
+            'totalNotes' => count($allNotes),
+            'filterOptions' => $filterOptions,
+            'filters' => $filters,
             'base'  => $base,
+            'eleveId' => $eleveId,
+            'eleveName' => $allNotes === [] ? ($model->getEleveName($eleveId) ?? 'l’élève') : (string) $allNotes[0]['eleve'],
         ]);
 
         $this->app->render('layout', [
@@ -86,5 +92,64 @@ class NoteController
         }
 
         return $token;
+    }
+
+    /** @param array<int, \flight\util\Collection|array<string, mixed>> $notes
+     *  @return array<string, array<int, string>>
+     */
+    private function filterOptions(array $notes): array
+    {
+        $options = ['classe' => [], 'matiere' => [], 'evaluation' => [], 'statut' => []];
+        foreach ($notes as $note) {
+            $status = (int) ($note['absent'] ?? 0) === 1
+                ? 'Absent'
+                : (($note['note_id'] ?? null) === null || ($note['note_sur_20'] ?? null) === null ? 'Non noté' : 'Noté');
+            foreach (['classe', 'matiere', 'evaluation'] as $key) {
+                $value = (string) ($note[$key] ?? '');
+                if ($value !== '') {
+                    $options[$key][$value] = $value;
+                }
+            }
+            $options['statut'][$status] = $status;
+        }
+
+        $options['classe'] = array_values($options['classe']);
+        $options['matiere'] = array_values($options['matiere']);
+        $options['evaluation'] = array_values($options['evaluation']);
+        $options['statut'] = array_values($options['statut']);
+
+        return $options;
+    }
+
+    /** @param array<string, array<int, string>> $options
+     *  @return array<string, string>
+     */
+    private function selectedFilters(array $options): array
+    {
+        $selected = [];
+        foreach ($options as $key => $values) {
+            $requested = $this->app->request()->query->{$key} ?? '';
+            $selected[$key] = is_string($requested) && in_array($requested, $values, true) ? $requested : '';
+        }
+
+        return $selected;
+    }
+
+    /** @param array<int, \flight\util\Collection|array<string, mixed>> $notes
+     *  @param array<string, string> $filters
+     *  @return array<int, \flight\util\Collection|array<string, mixed>>
+     */
+    private function filterNotes(array $notes, array $filters): array
+    {
+        return array_values(array_filter($notes, static function ($note) use ($filters): bool {
+            $status = (int) ($note['absent'] ?? 0) === 1
+                ? 'Absent'
+                : (($note['note_id'] ?? null) === null || ($note['note_sur_20'] ?? null) === null ? 'Non noté' : 'Noté');
+
+            return ($filters['classe'] === '' || (string) ($note['classe'] ?? '') === $filters['classe'])
+                && ($filters['matiere'] === '' || (string) ($note['matiere'] ?? '') === $filters['matiere'])
+                && ($filters['evaluation'] === '' || (string) ($note['evaluation'] ?? '') === $filters['evaluation'])
+                && ($filters['statut'] === '' || $status === $filters['statut']);
+        }));
     }
 }

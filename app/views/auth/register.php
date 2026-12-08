@@ -44,20 +44,30 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
             <form class="auth-form" method="post" action="<?= $escape($base_url . 'register') ?>">
                 <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">
 
-                <label for="nom">Nom</label>
-                <input id="nom" name="nom" value="<?= $escape($old['nom']) ?>" autocomplete="family-name" required>
+                <div class="auth-field">
+                    <label for="nom">Nom</label>
+                    <input id="nom" name="nom" value="<?= $escape($old['nom']) ?>" autocomplete="family-name" required>
+                </div>
 
-                <label for="prenom">Prénom</label>
-                <input id="prenom" name="prenom" value="<?= $escape($old['prenom']) ?>" autocomplete="given-name" required>
+                <div class="auth-field">
+                    <label for="prenom">Prénom</label>
+                    <input id="prenom" name="prenom" value="<?= $escape($old['prenom']) ?>" autocomplete="given-name" required>
+                </div>
 
-                <label for="email">E-mail</label>
-                <input id="email" type="email" name="email" value="<?= $escape($old['email']) ?>" autocomplete="email" required>
+                <div class="auth-field auth-field--wide">
+                    <label for="email">E-mail</label>
+                    <input id="email" type="email" name="email" value="<?= $escape($old['email']) ?>" autocomplete="email" required>
+                </div>
 
-                <label for="password">Mot de passe <span>(8 caractères minimum)</span></label>
-                <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
+                <div class="auth-field">
+                    <label for="password">Mot de passe <span>(8 caractères min.)</span></label>
+                    <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
+                </div>
 
-                <label for="password-confirm">Confirmer le mot de passe</label>
-                <input id="password-confirm" type="password" name="password_confirm" minlength="8" autocomplete="new-password" required>
+                <div class="auth-field">
+                    <label for="password-confirm">Confirmer le mot de passe</label>
+                    <input id="password-confirm" type="password" name="password_confirm" minlength="8" autocomplete="new-password" required>
+                </div>
 
                 <button class="btn auth-submit" type="submit">Créer mon compte</button>
             </form>

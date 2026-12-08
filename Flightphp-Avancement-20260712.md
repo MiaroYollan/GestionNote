@@ -99,10 +99,10 @@
 | En quoi consiste le problème N+1 ? Comment réagir à un identifiant inexistant ? | Le problème N+1 se produit lorsqu'une application effectue une requête SQL pour récupérer une liste, puis une requête supplémentaire pour chaque élément afin de récupérer ses relations, l'API doit retourner une erreur 404 Not Found pour indiquer que la ressource demandée n'existe pas | ChatGPT |
 | Où valider les données ? Comment éviter le double envoi ? | Il faut valider les données à deux niveaux : coté client et cote serveur, pour eviter le double envoie, utiliser une clé d'idempotence côté serveur pour empêcher la création de doublons | Mr Rojo |
 | Suppression logique ou définitive ? Que devient une donnée liée ? | Supression logique, les donner liees reste avec les  | ChatGPT |
-| Quels indicateurs pour ce métier ? Quel graphique pour quelle donnée ? | … | … |
-| Quelles modifications demandent une vérification supplémentaire ? | … | … |
+| Quels indicateurs pour ce métier ? Quel graphique pour quelle donnée ? | les notes en dessous de la moyenne sont indique par une barre de progression rouge tandis que ceux au dessus de la moyenne sont indique jaune ou verte. Tous donnees dans le site suit ce code couleur | ChatGPT |
+| Quelles modifications demandent une vérification supplémentaire ? | le modification de note, de classe ou d'information d'eleve | ChatGPT |
 | Quels états prévoir pour chaque écran ? Comment présenter une erreur sans détail
-technique ? | … | … |
+technique ? | Afficher un message comprehensible pour l'utilisateur sans exposer des requettes SQL | Mr Rojo |
 
 ---
 
@@ -186,7 +186,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 6/12/2026 | 3h | creation du repository/creation de l'environnement de travail/creation de la database/insription/connexion/deonnexion/protection des pages selon les roles | … | La creation du csrf et de la session  |
-| 7/12/2026 | … | … | … | … |
+| 7/12/2026 | 5h | branchement de csrf et des la session au autres pages ,correction de la regle de gestion des notes, ajout des filtres et de pagination pour chaque liste | … | deconnexion sans csrf depuis les pages pas encore a jours |
 | 8/12/2026 | … | … | … | … |
 
 ---
@@ -196,7 +196,7 @@ Une ligne par séance de travail.
 | Membre | Principales contributions |
 |---|---|
 | Membre 1 | Faire la conception de la base de donner, gerer l'authentification, les droits des utilisateurs, la securite des routes, l'inscription |
-| Membre 2 | … |
+| Membre 2 | Creation des pages admin et eleves incluant les models, controllers et le views. Application de style.css au pages de login et de register |
 
 ---
 

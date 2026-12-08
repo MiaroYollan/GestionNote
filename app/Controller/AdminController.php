@@ -25,13 +25,14 @@ final class AdminController
     public function index(): void
     {
         $model = new AdminModel($this->db);
+        $base = rtrim((string) $this->app->request()->base, '/');
         $content = $this->app->view()->fetch('admin/gestion', [
             'annees' => $model->getAnnees(),
             'classes' => $model->getClasses(),
             'matieres' => $model->getMatieres(),
             'eleves' => $model->getEleves(),
             'notice' => $this->noticeFromQuery(),
-            'base' => rtrim($this->app->request()->base, '/'),
+            'base' => $base,
             'csrf' => $this->csrf(),
         ]);
         $user = $this->session->get('user');
@@ -41,6 +42,7 @@ final class AdminController
             'user' => is_array($user) ? $user : [],
             'content' => $content,
             'csrf' => $this->csrf(),
+            'base' => $base,
         ]);
     }
 

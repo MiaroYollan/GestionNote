@@ -39,11 +39,15 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 
             <form class="auth-form" method="post" action="<?= $escape($base_url . 'login') ?>">
                 <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">
-                <label for="email">E-mail</label>
-                <input id="email" type="email" name="email" value="<?= $escape($old['email']) ?>" autocomplete="email" required autofocus>
+                <div class="auth-field">
+                    <label for="email">E-mail</label>
+                    <input id="email" type="email" name="email" value="<?= $escape($old['email']) ?>" autocomplete="email" required autofocus>
+                </div>
 
-                <label for="password">Mot de passe</label>
-                <input id="password" type="password" name="password" autocomplete="current-password" required>
+                <div class="auth-field">
+                    <label for="password">Mot de passe</label>
+                    <input id="password" type="password" name="password" autocomplete="current-password" required>
+                </div>
 
                 <button class="btn auth-submit" type="submit">Se connecter</button>
             </form>

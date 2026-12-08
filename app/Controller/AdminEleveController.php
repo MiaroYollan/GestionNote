@@ -238,6 +238,7 @@ final class AdminEleveController
             'user' => is_array($user) ? $user : [],
             'content' => $content,
             'csrf' => $this->csrf(),
+            'base' => $this->base(),
         ]);
     }
 
