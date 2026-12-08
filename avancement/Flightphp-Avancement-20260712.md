@@ -161,10 +161,11 @@ La liste des élèves est paginée côté serveur par dix. La fiche détaillée 
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
-- [ ] Indicateur de chargement ou retour après une action
+- [x] État « liste vide » présent
+- [x] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
+**Décisions de design prises (couleurs, polices, composants) :** 
+couleur choisie: nuance de gris sombre et accentuation vert
 
 ---
 
