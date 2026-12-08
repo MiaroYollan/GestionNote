@@ -5,14 +5,14 @@ PRAGMA foreign_keys = ON;
 INSERT INTO roles (nom) VALUES ('admin'), ('professeur'), ('eleve');
 INSERT INTO types_evaluation (libelle) VALUES ('Devoir'), ('Examen'), ('TP'), ('Oral');
 
--- Hash placeholders uniquement : remplacer par de vrais hash générés côté application.
+-- Hash de démonstration partagé par les comptes ci-dessous.
 INSERT INTO utilisateurs (email, mot_de_passe_hash, role_id, email_verifie) VALUES
- ('admin@ecole.mg',   '$2b$12$PLACEHOLDER_ADMIN',  1, 1),
- ('prof.rakoto@ecole.mg',  '$2b$12$PLACEHOLDER_P1', 2, 1),
- ('prof.rabe@ecole.mg',    '$2b$12$PLACEHOLDER_P2', 2, 1),
- ('andry@ecole.mg',   '$2b$12$PLACEHOLDER_E1', 3, 1),
- ('miora@ecole.mg',   '$2b$12$PLACEHOLDER_E2', 3, 1),
- ('hery@ecole.mg',    '$2b$12$PLACEHOLDER_E3', 3, 1);
+ ('admin@ecole.mg',   '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy',  1, 1),
+ ('prof.rakoto@ecole.mg',  '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy', 2, 1),
+ ('prof.rabe@ecole.mg',    '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy', 2, 1),
+ ('andry@ecole.mg',   '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy', 3, 1),
+ ('miora@ecole.mg',   '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy', 3, 1),
+ ('hery@ecole.mg',    '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy', 3, 1);
 
 INSERT INTO professeurs (utilisateur_id, nom, prenom, specialite) VALUES
  (2, 'RAKOTO', 'Jean', 'Programmation'),
