@@ -37,11 +37,11 @@ INSERT OR IGNORE INTO periodes (annee_scolaire_id, libelle, date_debut, date_fin
 INSERT OR IGNORE INTO periodes (annee_scolaire_id, libelle, date_debut, date_fin)
     SELECT id, 'Semestre 2', '2026-03-01', '2026-07-31' FROM annees_scolaires WHERE libelle = '2025-2026';
 
--- Hash partagé par tous les nouveaux comptes (voir en-tête).
+-- Hash partagé par tous les nouveaux comptes (voir en-tête), aligné sur seed.sql.
 CREATE TEMP TABLE t_hash AS
     SELECT COALESCE(
         (SELECT mot_de_passe_hash FROM utilisateurs WHERE email = 'prof.rakoto@ecole.mg'),
-        '$2y$10$PLACEHOLDER_TEST_DATA_NO_LOGIN'
+        '$2y$10$EvkeQl98k9zJ/5/sQpaIruww0MMahtCXa5wqG1oSDE7T3lB5uczKy'
     ) AS h;
 
 -- ---------------------------------------------------------------------
