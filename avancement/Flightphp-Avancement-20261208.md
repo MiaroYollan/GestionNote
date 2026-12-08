@@ -36,16 +36,16 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
-| 2 | Commandes et lignes de commande | À faire | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
-| 9 | Design finalisé | À faire | … |
-| 10 | Jalon final et démonstration | À faire | … |
+| 1 | Produits et catégories | Terminé | 7/12/2026 |
+| 2 | Commandes et lignes de commande | Terminé | 7/12/2026 |
+| 3 | Tri, recherche et filtres | Terminé | 7/12/2026 |
+| 4 | Formulaires complets | Terminé | 7/12/2026 |
+| 5 | Suppression logique et suppression définitive | Terminé | 7/12/2026 |
+| 6 | Tableau de bord | Terminé | 7/12/2026 |
+| 7 | Profil et paramètres | Terminé | 7/12/2026 |
+| 8 | Navigation et retours à l'utilisateur | Terminé | 8/12/2026 |
+| 9 | Design finalisé | Terminé | 8/12/2026 |
+| 10 | Jalon final et démonstration | À faire | 8/12/2026 |
 
 ---
 
@@ -94,8 +94,8 @@
 |---|---|---|---|
 | Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
 | Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
+| Filtres (statut, date, catégorie) | [x] | 7/12/2026 | ETU 2 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 7/12/2026 | ETU 2 |
 | Message clair quand aucun résultat ne correspond | [ ] | … | … |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
