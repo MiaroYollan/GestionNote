@@ -13,3 +13,4 @@
 /coverage/
 /clover.xml
 database/database.sqlite
+/database
