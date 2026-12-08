@@ -166,7 +166,7 @@ final class AdminEleveController
             $this->app->halt(404, 'Élève introuvable.');
             return;
         }
-        $this->redirectNotice('success', 'Le compte élève a été désactivé.');
+        $this->redirectNotice('success', 'L’élève a été supprimé des listes actives et son compte a été désactivé. Son historique est conservé.');
     }
 
     /**

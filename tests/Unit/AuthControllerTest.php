@@ -36,15 +36,17 @@ class AuthControllerTest extends TestCase
             ->getMock();
         $session = $this->getMockBuilder(Session::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['get', 'set'])
+            ->onlyMethods(['get', 'set', 'delete'])
             ->getMock();
 
-        $session->expects($this->exactly(2))
+        $session->expects($this->exactly(3))
             ->method('get')
             ->willReturnMap([
                 ['user', null],
+                ['auth_login_flash', null],
                 ['csrf', null],
             ]);
+        $session->expects($this->once())->method('delete')->with('auth_login_flash');
         $session->expects($this->once())
             ->method('set')
             ->with(
@@ -64,6 +66,101 @@ class AuthControllerTest extends TestCase
 
         $controller = new AuthController($app, $db, $session);
         $controller->showLogin();
+    }
+
+    public function testRegisterValidationRedirectsInsteadOfReturningPostResponse(): void
+    {
+        $request = new \stdClass();
+        $request->data = (object) [
+            'csrf' => 'valid-token',
+            'nom' => '',
+            'prenom' => '',
+            'email' => 'invalid',
+            'password' => 'short',
+            'password_confirm' => 'different',
+        ];
+
+        $response = $this->getMockBuilder(\flight\net\Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['header'])
+            ->getMock();
+        $response->expects($this->once())->method('header');
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['request', 'response', 'redirect', 'render'])
+            ->getMock();
+        $app->expects($this->once())->method('response')->willReturn($response);
+        $app->expects($this->once())->method('request')->willReturn($request);
+        $app->expects($this->once())->method('redirect')->with('/register');
+        $app->expects($this->never())->method('render');
+
+        $db = $this->getMockBuilder(SimplePdo::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'set'])
+            ->getMock();
+        $session->expects($this->exactly(2))
+            ->method('get')
+            ->willReturnMap([
+                ['user', null],
+                ['csrf', 'valid-token'],
+            ]);
+        $session->expects($this->once())
+            ->method('set')
+            ->with(
+                'auth_register_flash',
+                $this->callback(static function (array $flash): bool {
+                    return isset($flash['errors'], $flash['old'])
+                        && in_array('Adresse e-mail invalide.', $flash['errors'], true)
+                        && $flash['old']['email'] === 'invalid';
+                })
+            );
+
+        (new AuthController($app, $db, $session))->register();
+    }
+
+    public function testRegisterGetConsumesErrorsAfterPostRedirect(): void
+    {
+        $response = $this->getMockBuilder(\flight\net\Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['header'])
+            ->getMock();
+        $response->expects($this->once())->method('header');
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response', 'redirect'])
+            ->getMock();
+        $app->expects($this->once())->method('response')->willReturn($response);
+        $app->expects($this->never())->method('redirect');
+        $app->expects($this->once())
+            ->method('render')
+            ->with('auth/register', $this->callback(static function (array $data): bool {
+                return in_array('Adresse e-mail invalide.', $data['errors'], true)
+                    && $data['old']['email'] === 'invalid';
+            }));
+
+        $db = $this->getMockBuilder(SimplePdo::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get', 'delete'])
+            ->getMock();
+        $session->expects($this->exactly(3))
+            ->method('get')
+            ->willReturnOnConsecutiveCalls(
+                null,
+                [
+                    'errors' => ['Adresse e-mail invalide.'],
+                    'old' => ['nom' => '', 'prenom' => '', 'email' => 'invalid'],
+                ],
+                'test-token'
+            );
+        $session->expects($this->once())->method('delete')->with('auth_register_flash');
+
+        (new AuthController($app, $db, $session))->showRegister();
     }
 
     public function testAuthenticatedUserCannotOpenRegisterPageAndIsRedirectedToDashboard(): void

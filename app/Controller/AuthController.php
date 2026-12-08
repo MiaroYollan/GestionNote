@@ -26,7 +26,13 @@ final class AuthController
             $this->app->redirect('/dashboard');
             return;
         }
-        $this->app->render('auth/login', ['csrf' => $this->csrf(), 'error' => null, 'old' => ['email' => '']]);
+
+        $flash = $this->consumeFlash('auth_login_flash');
+        $this->app->render('auth/login', [
+            'csrf' => $this->csrf(),
+            'error' => is_string($flash['error'] ?? null) ? $flash['error'] : null,
+            'old' => ['email' => is_string($flash['email'] ?? null) ? $flash['email'] : ''],
+        ]);
     }
 
     public function login(): void
@@ -105,10 +111,14 @@ final class AuthController
             return;
         }
 
+        $flash = $this->consumeFlash('auth_register_flash');
+
         $this->app->render('auth/register', [
             'csrf' => $this->csrf(),
-            'errors' => [],
-            'old'  => ['nom' => '', 'prenom' => '', 'email' => ''],
+            'errors' => is_array($flash['errors'] ?? null) ? $flash['errors'] : [],
+            'old'  => is_array($flash['old'] ?? null)
+                ? $flash['old']
+                : ['nom' => '', 'prenom' => '', 'email' => ''],
         ]);
     }
 
@@ -166,7 +176,8 @@ final class AuthController
         }
 
         if ($errors) {
-            $this->app->render('auth/register', ['csrf' => $this->csrf(), 'errors' => $errors, 'old' => $old]);
+            $this->session->set('auth_register_flash', ['errors' => $errors, 'old' => $old]);
+            $this->app->redirect('/register');
             return;
         }
 
@@ -191,7 +202,17 @@ final class AuthController
     private function loginError(string $msg, string $email): void
     {
         $this->preventAuthPageCaching();
-        $this->app->render('auth/login', ['csrf' => $this->csrf(), 'error' => $msg, 'old' => ['email' => $email]]);
+        $this->session->set('auth_login_flash', ['error' => $msg, 'email' => $email]);
+        $this->app->redirect('/login');
+    }
+
+    /** @return array<string, mixed> */
+    private function consumeFlash(string $key): array
+    {
+        $flash = $this->session->get($key);
+        $this->session->delete($key);
+
+        return is_array($flash) ? $flash : [];
     }
 
     private function preventAuthPageCaching(): void
