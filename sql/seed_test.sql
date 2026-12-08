@@ -1,5 +1,5 @@
 -- =====================================================================
---  JEU DE DONNÉES DE TEST (volumineux) — à charger APRÈS schema.sql et seed.sql
+--  JEU DE DONNÉES DE TEST (volumineux) — à charger APRÈS les migrations et seed.sql
 --
 --    sqlite3 database/database.sqlite < sql/seed_test.sql
 --
@@ -171,8 +171,18 @@ SELECT a.id, c.nom, c.niveau
 FROM t_classes c, annees_scolaires a
 WHERE a.libelle = '2025-2026';
 
-INSERT OR IGNORE INTO matieres (code, nom)
-SELECT code, nom FROM t_matieres;
+INSERT OR IGNORE INTO matieres (code, nom, classe_id)
+SELECT CASE
+           WHEN e.classe = 'L2INFO' AND e.matiere IN ('INFO201', 'MATH201') THEN tm.code
+           ELSE tm.code || '_' || e.classe
+       END,
+       tm.nom,
+       c.id
+FROM t_ens e
+JOIN t_matieres tm ON tm.code = e.matiere
+JOIN t_classes tc ON tc.code = e.classe
+JOIN classes c ON c.nom = tc.nom
+               AND c.annee_scolaire_id = (SELECT id FROM annees_scolaires WHERE libelle = '2025-2026');
 
 INSERT OR IGNORE INTO enseignements (professeur_id, matiere_id, classe_id, coefficient)
 SELECT pr.id, m.id, c.id, e.coef
@@ -180,7 +190,11 @@ FROM t_ens e
 JOIN t_classes tc ON tc.code = e.classe
 JOIN classes c ON c.nom = tc.nom
                AND c.annee_scolaire_id = (SELECT id FROM annees_scolaires WHERE libelle = '2025-2026')
-JOIN matieres m ON m.code = e.matiere
+JOIN matieres m ON m.classe_id = c.id
+                AND m.code = CASE
+                    WHEN e.classe = 'L2INFO' AND e.matiere IN ('INFO201', 'MATH201') THEN e.matiere
+                    ELSE e.matiere || '_' || e.classe
+                END
 JOIN utilisateurs u ON u.email = e.prof
 JOIN professeurs pr ON pr.utilisateur_id = u.id;
 
@@ -238,7 +252,11 @@ FROM t_ens te
 JOIN t_classes tc ON tc.code = te.classe
 JOIN classes c ON c.nom = tc.nom
               AND c.annee_scolaire_id = (SELECT id FROM annees_scolaires WHERE libelle = '2025-2026')
-JOIN matieres m ON m.code = te.matiere
+JOIN matieres m ON m.classe_id = c.id
+                AND m.code = CASE
+                    WHEN te.classe = 'L2INFO' AND te.matiere IN ('INFO201', 'MATH201') THEN te.matiere
+                    ELSE te.matiere || '_' || te.classe
+                END
 JOIN enseignements en ON en.classe_id = c.id AND en.matiere_id = m.id
 CROSS JOIN t_evals ev
 JOIN periodes p ON p.annee_scolaire_id = c.annee_scolaire_id AND p.libelle = ev.periode

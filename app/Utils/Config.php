@@ -120,11 +120,18 @@ final class Config
         $merged = $fileConfig;
 
         foreach (self::ENV_MAP as $envKey => $configPath) {
-            if (!array_key_exists($envKey, $env)) {
-                continue;
+            if (array_key_exists($envKey, $env)) {
+                $raw = $env[$envKey];
+            } else {
+                // PHP may omit process environment variables from $_ENV when
+                // variables_order does not include "E". Keep shell/server
+                // configuration overrides working in that setup as well.
+                $raw = getenv($envKey);
+                if ($raw === false) {
+                    continue;
+                }
             }
 
-            $raw = $env[$envKey];
             if ($raw === null || $raw === '') {
                 continue;
             }

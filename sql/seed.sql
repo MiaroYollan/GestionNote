@@ -1,5 +1,5 @@
--- Jeu de données de démonstration pour schema.sql.
--- À exécuter une seule fois après la création du schéma, sur une base vide.
+-- Jeu de données de démonstration.
+-- Exécuter après `php runway migrate`, une seule fois, sur une base vide.
 PRAGMA foreign_keys = ON;
 
 INSERT INTO roles (nom) VALUES ('admin'), ('professeur'), ('eleve');

@@ -12,3 +12,4 @@
 /phpunit.xml
 /coverage/
 /clover.xml
+database/database.sqlite

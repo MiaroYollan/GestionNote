@@ -76,6 +76,37 @@ class ConfigTest extends TestCase
         $this->assertSame('localhost', $config->get('database.host'));
     }
 
+    public function testMergeEnvReadsProcessVariablesMissingFromEnvArray(): void
+    {
+        $previous = getenv('DB_SQLITE_PATH');
+        $hadEnvValue = array_key_exists('DB_SQLITE_PATH', $_ENV);
+        $previousEnvValue = $_ENV['DB_SQLITE_PATH'] ?? null;
+
+        try {
+            unset($_ENV['DB_SQLITE_PATH']);
+            putenv('DB_SQLITE_PATH=/tmp/flight-config-test.sqlite');
+
+            $merged = Config::mergeEnv(
+                ['database' => ['file_path' => '/project/database.sqlite']],
+                []
+            );
+
+            $this->assertSame('/tmp/flight-config-test.sqlite', $merged['database']['file_path']);
+        } finally {
+            if ($previous === false) {
+                putenv('DB_SQLITE_PATH');
+            } else {
+                putenv('DB_SQLITE_PATH=' . $previous);
+            }
+
+            if ($hadEnvValue) {
+                $_ENV['DB_SQLITE_PATH'] = $previousEnvValue;
+            } else {
+                unset($_ENV['DB_SQLITE_PATH']);
+            }
+        }
+    }
+
     public function testDebugStringCasting(): void
     {
         $config = new Config(['app' => ['debug' => 'true', 'env' => 'dev']]);

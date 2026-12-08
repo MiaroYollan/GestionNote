@@ -50,10 +50,17 @@ That step copies `config_sample.php` → `config.php`, `.env.example` → `.env`
 composer start
 # → http://localhost:8000
 
-# Sample data (posts table + ActiveRecord example)
+# Create the database schema (posts + school app)
 php runway migrate
 # → http://localhost:8000/posts
 # → http://localhost:8000/api/posts
+
+# Optional demo data (seed accounts use placeholder hashes and cannot log in)
+sqlite3 database/database.sqlite < sql/seed.sql
+sqlite3 database/database.sqlite < sql/seed_test.sql
+
+# Create a usable administrator account (choose an email not used by the demo seed)
+php runway create-admin
 ```
 
 ### Docker
@@ -167,6 +174,7 @@ Full env→config map: **`AGENTS.md`**.
 | `composer analyse` | PHPStan level 8 |
 | `composer check` | PHPUnit + PHPStan |
 | `php runway migrate` | Apply migrations for active driver (`.sql` / `.mysql.sql`) |
+| `php runway create-admin` | Create an administrator account with an interactive password prompt |
 | `php runway --help` | List CLI commands |
 | `php runway config:get` / `config:set` | File config helpers |
 
