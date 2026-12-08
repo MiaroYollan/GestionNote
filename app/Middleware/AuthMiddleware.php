@@ -26,6 +26,12 @@ final class AuthMiddleware
     /** @param array<string, mixed> $params */
     public function before(array $params): void
     {
+        $this->app->response()->header([
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
+
         if (!is_array($this->session->get('user'))) {
             $this->app->redirect('/login');
             exit;

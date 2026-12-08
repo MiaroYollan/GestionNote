@@ -14,10 +14,23 @@ class AuthControllerTest extends TestCase
 {
     public function testShowLoginStoresCsrfInFlightSessionAndRendersIt(): void
     {
+        $response = $this->getMockBuilder(\flight\net\Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['header'])
+            ->getMock();
+        $response->expects($this->once())
+            ->method('header')
+            ->with([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]);
+
         $app = $this->getMockBuilder(Engine::class)
             ->disableOriginalConstructor()
-            ->addMethods(['render'])
+            ->addMethods(['render', 'response'])
             ->getMock();
+        $app->expects($this->once())->method('response')->willReturn($response);
         $db = $this->getMockBuilder(SimplePdo::class)
             ->disableOriginalConstructor()
             ->getMock();
@@ -51,6 +64,36 @@ class AuthControllerTest extends TestCase
 
         $controller = new AuthController($app, $db, $session);
         $controller->showLogin();
+    }
+
+    public function testAuthenticatedUserCannotOpenRegisterPageAndIsRedirectedToDashboard(): void
+    {
+        $app = $this->getMockBuilder(Engine::class)
+            ->disableOriginalConstructor()
+            ->addMethods(['render', 'response', 'redirect'])
+            ->getMock();
+        $response = $this->getMockBuilder(\flight\net\Response::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['header'])
+            ->getMock();
+        $app->expects($this->once())->method('response')->willReturn($response);
+        $response->expects($this->once())->method('header');
+        $app->expects($this->once())->method('redirect')->with('/dashboard');
+        $app->expects($this->never())->method('render');
+
+        $db = $this->getMockBuilder(SimplePdo::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+        $session = $this->getMockBuilder(Session::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['get'])
+            ->getMock();
+        $session->expects($this->once())
+            ->method('get')
+            ->with('user')
+            ->willReturn(['id' => 1, 'role' => 'eleve']);
+
+        (new AuthController($app, $db, $session))->showRegister();
     }
 
     public function testLogoutRejectsMissingOrInvalidCsrfToken(): void

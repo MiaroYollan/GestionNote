@@ -3,6 +3,11 @@ const app = document.getElementById('app');
 document.getElementById('burger')?.addEventListener('click', () => app?.classList.toggle('menu-open'));
 document.getElementById('overlay')?.addEventListener('click', () => app?.classList.remove('menu-open'));
 
+// Revalidate auth and protected pages restored from the browser back-forward cache.
+window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
+});
+
 // Recherche globale et filtres locaux des listes.
 const search = document.getElementById('search');
 const normalizeSearch = value => String(value ?? '')
