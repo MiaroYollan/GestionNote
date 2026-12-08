@@ -12,8 +12,8 @@
 | Membre 2 (nom, prénom) | Omerta2005 |
 | ETU 2 (numéro étudiant du membre 2) | ETU004180 |
 | Contexte choisi (gargote, papeterie, autre) | Ecole |
-| Nom du projet | flightproject |
-| Adresse du dépôt Git | … |
+| Nom du projet | GestionNote |
+| Adresse du dépôt Git | https://github.com/MiaroYollan/GestionNote.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
