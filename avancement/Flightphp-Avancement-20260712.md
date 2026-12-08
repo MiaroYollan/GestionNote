@@ -84,8 +84,10 @@
 
 | Action | Visiteur | Utilisateur | Gestionnaire | Administrateur |
 |---|---|---|---|---|
-| … | … | … | … | … |
-| … | … | … | … | … |
+| Voir l'accueil | Oui | Oui | Oui | Oui |
+| Voir les notes | Non | Les siennes | Ses élèves | Toutes |
+| Saisir des notes | Non | Non | Ses matières | Toutes |
+| Gérer les élèves et les classes | Non | Non | Non | Oui |
 
 **Pistes de recherche traitées :**
 
@@ -117,7 +119,7 @@ technique ? | Afficher un message comprehensible pour l'utilisateur sans exposer
 
 **Entités retenues et choix importants (clés, contraintes, suppression logique ou non) :**
 
-…
+Nous avons créé les tables des utilisateurs, élèves, professeurs, classes, matières et notes. Les clés étrangères relient les données et les contraintes évitent les doublons et valeurs invalides. Les élèves et comptes sont supprimés logiquement pour garder l’historique.
 
 **Difficultés rencontrées :** …
 
@@ -149,11 +151,11 @@ La liste des élèves est paginée côté serveur par dix. La fiche détaillée 
 | Connexion avec mot de passe haché | [x] | 6/12/2026 | ETU 1 |
 | Déconnexion | [x] | 6/12/2026 | ETU 1 |
 | Protection des pages selon le rôle | [x] | 6/12/2026 | ETU 1 |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Contrôle des droits sur chaque route | [x] | 7/12/2026 | ETU 1 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+Un élève change l'identifiant dans l'adresse pour voir la fiche d'un autre élève : l'accès est refusé (403)
 
 ---
 
@@ -170,10 +172,10 @@ La liste des élèves est paginée côté serveur par dix. La fiche détaillée 
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` expliquant comment installer et lancer le projet
+- [x] Base SQLite créée par script
+- [x] Liste des clients affichée depuis la base
 
 **Adresse du dernier commit : …**
 

@@ -1,81 +1,22 @@
-# Flight PHP Skeleton
+# GestionNote
 
-Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
+Application web de gestion des notes scolaires réalisée avec PHP et le micro-framework [Flight PHP](https://docs.flightphp.com).
 
-This repository is what you get from:
+## Installation et lancement
 
-```bash
-composer create-project flightphp/skeleton cool-project-name
-```
-
-It is built so **you can write every line yourself**, following one clear application pattern, and so **AI coding tools succeed** when you choose to use them. Same codebase either way.
-
----
-
-## Who this is for
-
-| You… | Start here |
-|------|------------|
-| Want to code the app yourself | [Quick start](#quick-start) → [How you work day to day](#how-you-work-day-to-day) → [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-| Use any AI coding agent | Same as above, then [AI-assisted development](#ai-assisted-development), root **`AGENTS.md`**, and **`SECURITY.md`** |
-| Are comparing to older Flight demos | [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-
-Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. This skeleton’s job is a **default application layout** (folders, DI, config, views, models) so you are not inventing structure on day one.
-
----
-
-## Requirements
-
-- PHP 8.1+ recommended (app code stays careful about syntax; some deps such as Runway 1.x need 8.2+)
-- Composer
-- `ext-json`, `ext-pdo` (`pdo_sqlite` for the default database)
-
----
-
-## Create a project
+Il faut PHP 8.2 ou supérieur, Composer et l'extension PHP `pdo_sqlite`.
 
 ```bash
-composer create-project flightphp/skeleton cool-project-name
-cd cool-project-name
-```
-
-That step copies `config_sample.php` → `config.php`, `.env.example` → `.env` (when present), creates cache/log dirs, and writes `.runway-config.json` if needed.
-
----
-
-## Quick start
-
-```bash
-# Optional: edit .env or app/config/config.php
+git clone https://github.com/MiaroYollan/GestionNote.git
+cd GestionNote
+composer install
+bash scripts/setup-database.sh
 composer start
-# → http://localhost:8000
-
-# Create the database schema (posts + school app)
-php runway migrate
-# → http://localhost:8000/posts
-# → http://localhost:8000/api/posts
-
-# Optional demo data (seed accounts use placeholder hashes and cannot log in)
-sqlite3 database/database.sqlite < sql/seed.sql
-sqlite3 database/database.sqlite < sql/seed_test.sql
-
-# Create a usable administrator account (choose an email not used by the demo seed)
-php runway create-admin
 ```
 
-### Docker
+Le script crée `database/database.sqlite`, puis charge le schéma, les données de démonstration et les données de test, dans cet ordre. Il refuse d'écraser une base déjà présente. Ouvrir **http://localhost:8000** dans le navigateur. Un compte peut être créé depuis **/register**.
 
-```bash
-docker compose up -d
-# → http://localhost:8080
-```
-
-### Vagrant
-
-```bash
-vagrant up
-# → http://localhost:8000
-```
+Les tests et l'analyse statique se lancent avec `composer test` et `composer analyse`.
 
 ---
 
