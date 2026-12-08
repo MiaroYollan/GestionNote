@@ -65,7 +65,7 @@ final class DashboardController
         // L'identifiant de l'élève vient de la session, jamais de l'URL
         $eleveId = $this->policy->eleveIdOf($user);
         if ($eleveId === null) {
-            $this->app->halt(404, 'Aucune fiche élève liée à ce compte.');
+            $this->renderMissingStudentProfile($user, 'dashboard', 'Tableau de bord');
             return;
         }
 
@@ -170,7 +170,7 @@ final class DashboardController
     {
         $eleveId = $this->policy->eleveIdOf($user);
         if ($eleveId === null) {
-            $this->app->halt(404, 'Aucune fiche élève liée à ce compte.');
+            $this->renderMissingStudentProfile($user, 'notes', 'Mes notes');
             return;
         }
 
@@ -218,6 +218,27 @@ final class DashboardController
             'content' => $content,
             'csrf'    => $csrf,
             'base'    => rtrim((string) $this->app->request()->base, '/'),
+        ]);
+    }
+
+    /** @param array<string, mixed> $user */
+    private function renderMissingStudentProfile(array $user, string $page, string $title): void
+    {
+        $base = rtrim((string) $this->app->request()->base, '/');
+        $content = '<section class="notice notice--error" role="alert">'
+            . '<h2>Fiche élève introuvable</h2>'
+            . "<p>Aucune fiche élève active n'est liée à ce compte. Contactez un administrateur pour vérifier le rattachement.</p>"
+            . '<p>Vous pouvez vous déconnecter avec le bouton en haut de page.</p>'
+            . '</section>';
+
+        $this->app->render('layout', [
+            'title' => $title,
+            'page' => $page,
+            'user' => $user,
+            'content' => $content,
+            'csrf' => $this->csrf(),
+            'base' => $base,
+            'hideSearch' => true,
         ]);
     }
 
