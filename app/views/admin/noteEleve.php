@@ -7,6 +7,8 @@
  * @var string $base
  * @var int $eleveId
  * @var string $eleveName
+ * @var string $query
+ * @var string $sort
  */
 ?>
 
@@ -20,6 +22,8 @@
     </div>
 
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/admin/eleves/' . $eleveId . '/notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
+        <label class="list-filters__field"><span>Recherche</span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="Classe, matière, évaluation" data-debounce></label>
+        <input type="hidden" name="tri" value="<?= htmlspecialchars($sort, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
         <?php foreach (['classe' => 'Classe', 'matiere' => 'Matière', 'evaluation' => 'Évaluation', 'statut' => 'Statut'] as $key => $label): ?>
             <label class="list-filters__field">
                 <span><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
@@ -48,11 +52,7 @@
             <table class="table" id="table-notes">
                 <thead>
                     <tr>
-                        <th>Classe</th>
-                        <th>Matière</th>
-                        <th>Évaluation</th>
-                        <th>Date</th>
-                        <th class="num">Note</th>
+                        <?php foreach (['classe' => 'Classe', 'matiere' => 'Matière', 'evaluation' => 'Évaluation', 'date' => 'Date', 'note' => 'Note'] as $key => $label): ?><th><a href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['tri' => $key])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?= $sort === $key ? ' ↕' : '' ?></a></th><?php endforeach; ?>
                         <th class="num">Coefficient</th>
                     </tr>
                 </thead>

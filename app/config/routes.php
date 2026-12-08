@@ -13,6 +13,7 @@ use App\Controller\AdminController;
 use App\Controller\AdminEleveController;
 use App\Controller\ClasseController;
 use App\Controller\DashboardController;
+use App\Controller\ErrorController;
 use App\Controller\EleveController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
@@ -31,6 +32,7 @@ $router->group('', function (Router $router) use ($config, $app) {
     // 1. PAGES PUBLIQUES
     // ------------------------------------------------------------
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/acces-refuse', [ErrorController::class, 'forbidden']);
 
     $router->get('/login',     [AuthController::class, 'showLogin']);
     $router->post('/login',    [AuthController::class, 'login']);

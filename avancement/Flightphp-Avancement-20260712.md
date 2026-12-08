@@ -163,10 +163,11 @@ Un élève change l'identifiant dans l'adresse pour voir la fiche d'un autre él
 
 - [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
-- [ ] Indicateur de chargement ou retour après une action
+- [x] État « liste vide » présent
+- [x] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
+**Décisions de design prises (couleurs, polices, composants) :** 
+couleur choisie: nuance de gris sombre et accentuation vert
 
 ---
 

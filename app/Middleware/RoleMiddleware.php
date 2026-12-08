@@ -30,7 +30,8 @@ abstract class RoleMiddleware
         }
 
         if (!in_array($user['role'] ?? '', $this->roles(), true)) {
-            $this->app->halt(403, 'Accès refusé.');
+            $this->app->redirect('/acces-refuse', 403);
+            exit;
             return;
         }
     }

@@ -73,6 +73,24 @@ final class DashboardController
         $filterOptions = $this->noteFilterOptions($allNotes);
         $filters = $this->selectedNoteFilters($filterOptions);
         $notes = $this->filterNotes($allNotes, $filters);
+        $query = $this->app->request()->query->q ?? '';
+        $query = is_string($query) ? trim(mb_substr($query, 0, 100)) : '';
+        if ($query !== '') {
+            $needle = mb_strtolower($query);
+            $notes = array_values(array_filter($notes, static function ($note) use ($needle): bool {
+                $text = mb_strtolower(implode(' ', [(string) ($note['classe'] ?? ''), (string) ($note['matiere'] ?? ''), (string) ($note['evaluation'] ?? '')]));
+                return mb_strpos($text, $needle) !== false;
+            }));
+        }
+        $sort = $this->app->request()->query->tri ?? 'date';
+        $sort = is_string($sort) && in_array($sort, ['classe', 'matiere', 'evaluation', 'date', 'note'], true) ? $sort : 'date';
+        $sortKeys = ['classe' => 'classe', 'matiere' => 'matiere', 'evaluation' => 'evaluation', 'date' => 'date_evaluation', 'note' => 'note_sur_20'];
+        $sortKey = $sortKeys[$sort];
+        usort($notes, static function ($a, $b) use ($sortKey, $sort): int {
+            $left = $a[$sortKey] ?? null; $right = $b[$sortKey] ?? null;
+            $cmp = is_numeric($left) && is_numeric($right) ? (float) $left <=> (float) $right : strcasecmp((string) $left, (string) $right);
+            return in_array($sort, ['date', 'note'], true) ? -$cmp : $cmp;
+        });
 
         $csrf = $this->csrf();
         $base = rtrim((string) $this->app->request()->base, '/');
@@ -81,6 +99,8 @@ final class DashboardController
             'totalNotes' => count($allNotes),
             'filterOptions' => $filterOptions,
             'filters' => $filters,
+            'query' => $query,
+            'sort' => $sort,
             'base'  => $base,
         ]);
 

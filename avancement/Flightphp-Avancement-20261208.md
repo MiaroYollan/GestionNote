@@ -53,11 +53,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 07/12/2026 | ETU 1 |
+| Liste des produits avec leur catégorie | [x] | 07/12/2026 | ETU 2 |
+| Détail d'un produit | [x] | 07/12/2026 | ETU 2 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 07/12/2026 | ETU 2 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 07/12/2026 | ETU 1 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -69,12 +69,12 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 06/12/2026 | ETU 1 |
+| Création d'une commande avec plusieurs lignes | [x] | 07/12/2026 | ETU 1 |
 | Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 07/12/2026 | ETU 2 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 07/12/2026 | ETU 2 |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 07/12/2026 | ETU 2 |
 | Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
 | Annulation d'une commande par le gestionnaire | [ ] | … | … |
 
@@ -84,7 +84,7 @@
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
+ca affiche la page "Acccces-Refuse"
 
 ---
 
