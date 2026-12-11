@@ -53,11 +53,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [x] | 07/12/2026 | ETU 1 |
-| Liste des produits avec leur catégorie | [x] | 07/12/2026 | ETU 2 |
-| Détail d'un produit | [x] | 07/12/2026 | ETU 2 |
-| Création et modification d'un produit (prix, stock, catégorie) | [x] | 07/12/2026 | ETU 2 |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 07/12/2026 | ETU 1 |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 07/12/2026 | ETU004304 |
+| Liste des produits avec leur catégorie | [x] | 07/12/2026 | ETU004180 |
+| Détail d'un produit | [x] | 07/12/2026 | ETU004180 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 07/12/2026 | ETU004180 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 07/12/2026 | ETU004304 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
@@ -67,16 +67,16 @@
 
 ## Étape 2 : Commandes et lignes de commande
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| Fonction | Fait | Date | Réalisé par (ETU004304, ETU004180 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 06/12/2026 | ETU 1 |
-| Création d'une commande avec plusieurs lignes | [x] | 07/12/2026 | ETU 1 |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 06/12/2026 | ETU004304 |
+| Création d'une commande avec plusieurs lignes | [x] | 07/12/2026 | ETU004304 |
 | Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [x] | 07/12/2026 | ETU 2 |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 07/12/2026 | ETU 2 |
-| Liste et détail d'une commande avec le client et les lignes | [x] | 07/12/2026 | ETU 2 |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 07/12/2026 | ETU004180 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 07/12/2026 | ETU004180 |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 07/12/2026 | ETU004180 |
 | Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [x] | 08/12/2026 | ETU 2 |
+| Annulation d'une commande par le gestionnaire | [x] | 08/12/2026 | ETU004180 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -90,12 +90,12 @@ ca affiche la page "Acccces-Refuse"
 
 ## Étape 3 : Tri, recherche et filtres
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| Fonction | Fait | Date | Réalisé par (ETU004304, ETU004180 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 08/12/2026 | ETU 2 |
-| Recherche textuelle avec délai de déclenchement | [x] | 08/12/2026 | ETU 2 |
-| Filtres (statut, date, catégorie) | [x] | 7/12/2026 | ETU 2 |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 7/12/2026 | ETU 2 |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 08/12/2026 | ETU004180 |
+| Recherche textuelle avec délai de déclenchement | [x] | 08/12/2026 | ETU004180 |
+| Filtres (statut, date, catégorie) | [x] | 7/12/2026 | ETU004180 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 7/12/2026 | ETU004180 |
 | Message clair quand aucun résultat ne correspond | [ ] | … | … |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
@@ -136,14 +136,14 @@ On a utilise des foreign key, c'est le plus simple a utiliser
 
 ## Étape 6 : Tableau de bord
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| Fonction | Fait | Date | Réalisé par (ETU004304, ETU004180 ou les deux) |
 |---|---|---|---|
 | Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [x] | 07/12/2026 | ETU 1, ETU 2 |
-| Commandes en attente | [x] | 07/12/2026 | ETU 2 |
-| Choix de la période | [x] | 07/12/2026 | ETU 2 |
+| Chiffre d'affaires | [x] | 07/12/2026 | ETU004304, ETU004180 |
+| Commandes en attente | [x] | 07/12/2026 | ETU004180 |
+| Choix de la période | [x] | 07/12/2026 | ETU004180 |
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [x] | 07/12/2026 | ETU 1 |
+| Totaux identiques à ceux des listes | [x] | 07/12/2026 | ETU004304 |
 
 **Type de graphique choisi et justification :** …
 
