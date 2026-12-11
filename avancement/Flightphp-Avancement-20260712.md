@@ -190,7 +190,7 @@ Une ligne par séance de travail.
 |---|---|---|---|---|
 | 6/12/2026 | 3h | creation du repository/creation de l'environnement de travail/creation de la database/insription/connexion/deonnexion/protection des pages selon les roles | … | La creation du csrf et de la session  |
 | 7/12/2026 | 5h | branchement de csrf et des la session au autres pages ,correction de la regle de gestion des notes, ajout des filtres et de pagination pour chaque liste | … | deconnexion sans csrf depuis les pages pas encore a jours |
-| 8/12/2026 | … | … | … | … |
+| 8/12/2026 | 3h | Correction eeeeet finalisation des recherches, filtres et tris | … | … |
 
 ---
 
