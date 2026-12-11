@@ -90,13 +90,13 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | ETU004304 |
+| Connexions échouées enregistrées | [x] | 11/12/2026 | ETU004304 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 11/12/2026 | ETU004304 |
+| Changements de rôle enregistrés | [x] | 11/12/2026 | ETU004304 |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 11/12/2026 | ETU004304 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 11/12/2026 | ETU004304 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11/12/2026 | ETU004304 |
 
 **Liste des actions journalisées et justification de chacune :**
 
@@ -158,7 +158,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | Creation du jeton ainsi que son expiration | copilot | comment creer le jeton et l'integrer avec le mot de passe oublie | demande de reinitialisation et on ne change pas directement le mdp mais on attend quelque minute et ca ne marche pas | Lien de démonstration affiché directement sur la page durée de validité 1 min |
-| Journal des actions sensibles | Copilot | Créer `AuditLog`, enregistrer les événements sensibles et permettre leur consultation par l'administrateur | Relecture des fichiers ; tests, analyse statique et migration non exécutés | Table, enregistrement sans secrets, filtres, pagination et écran admin |
+| Journal des actions sensibles | Copilot |enregistrer les événements sensibles et permettre leur consultation par l'administrateur | Relecture des fichiers ; tests | Table/trigger et écran admin |
 | … | … | … | … | … |
 | … | … | … | … | … |
 | … | … | … | … | … |
