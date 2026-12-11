@@ -57,7 +57,7 @@ class DashboardModel extends ActiveRecord
     }
 
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
-    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null, string $query = '', string $sort = 'matricule', string $direction = 'asc', bool $lowAverageOnly = false): array
+    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null, string $query = '', string $sort = 'matricule', string $direction = 'asc'): array
     {
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
@@ -65,10 +65,6 @@ class DashboardModel extends ActiveRecord
         $params = $classeId !== null ? [$classeId] : [];
         if ($classeId !== null) $conditions[] = 'classe_id = ?';
         if ($query !== '') { $conditions[] = '(eleve LIKE ? OR matricule LIKE ? OR classe LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%', '%' . $query . '%'); }
-        if ($lowAverageOnly) {
-            $conditions[] = 'moyenne < ?';
-            $params[] = self::LOW_AVERAGE_THRESHOLD;
-        }
         $classFilter = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $sortColumns = ['eleve' => 'eleve', 'matricule' => 'matricule', 'classe' => 'classe', 'moyenne' => 'moyenne'];
         $sortColumn = $sortColumns[$sort] ?? 'matricule';
@@ -82,16 +78,12 @@ class DashboardModel extends ActiveRecord
         );
     }
 
-    public function getTotalMoyennes(?int $classeId = null, string $query = '', bool $lowAverageOnly = false): int
+    public function getTotalMoyennes(?int $classeId = null, string $query = ''): int
     {
         $conditions = [];
         $params = $classeId !== null ? [$classeId] : [];
         if ($classeId !== null) $conditions[] = 'classe_id = ?';
         if ($query !== '') { $conditions[] = '(eleve LIKE ? OR matricule LIKE ? OR classe LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%', '%' . $query . '%'); }
-        if ($lowAverageOnly) {
-            $conditions[] = 'moyenne < ?';
-            $params[] = self::LOW_AVERAGE_THRESHOLD;
-        }
         $classFilter = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $result = $this->db->fetchRow(
             $this->currentAverageSql() . ' SELECT COUNT(*) AS total FROM moyennes' . $classFilter,
@@ -155,6 +147,119 @@ class DashboardModel extends ActiveRecord
             . ' ORDER BY moyenne ASC, eleve ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
             $params
         );
+    }
+
+    /**
+     * @param array<int, int>|null $classeIds Null means all classes; an empty list means no classes.
+     */
+    public function getOverdueEvaluationCount(?array $classeIds = null): int
+    {
+        [$sql, $params] = $this->overdueEvaluationsSql($classeIds);
+        $result = $this->db->fetchRow($sql . ' SELECT COUNT(*) AS total FROM overdue_evaluations', $params);
+
+        return $result === null ? 0 : (int) $result['total'];
+    }
+
+    /**
+     * @param array<int, int>|null $classeIds Null means all classes; an empty list means no classes.
+     * @return array<int, \flight\util\Collection|array<string, mixed>>
+     */
+    public function getOverdueEvaluations(?array $classeIds, int $limit = 10, int $offset = 0): array
+    {
+        [$sql, $params] = $this->overdueEvaluationsSql($classeIds);
+        $limit = max(1, min(100, $limit));
+        $offset = max(0, $offset);
+
+        return $this->db->fetchAll(
+            $sql . ' SELECT * FROM overdue_evaluations ORDER BY date_evaluation DESC, evaluation_id DESC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            $params
+        );
+    }
+
+    /**
+     * @param array<int, int>|null $classeIds Null means all classes; an empty list means no classes.
+     * @return array<int, \flight\util\Collection|array<string, mixed>>
+     */
+    public function getOverdueEvaluationStudents(int $evaluationId, ?array $classeIds): array
+    {
+        $params = [$evaluationId];
+        $classFilter = '';
+        if ($classeIds !== null) {
+            if ($classeIds === []) {
+                $classFilter = ' AND 1 = 0';
+            } else {
+                $classFilter = ' AND ens.classe_id IN (' . implode(',', array_fill(0, count($classeIds), '?')) . ')';
+                foreach ($classeIds as $classeId) {
+                    $params[] = $classeId;
+                }
+            }
+        }
+
+        return $this->db->fetchAll(
+            "SELECT ev.id AS evaluation_id, ev.titre AS evaluation, ev.date_evaluation,
+                    ens.id AS enseignement_id, ens.classe_id,
+                    m.nom AS matiere, c.nom || ' (' || a.libelle || ')' AS classe,
+                    el.id AS eleve_id, el.nom || ' ' || el.prenom AS eleve, el.matricule
+             FROM evaluations ev
+             JOIN enseignements ens ON ens.id = ev.enseignement_id
+             JOIN matieres m ON m.id = ens.matiere_id
+             JOIN classes c ON c.id = ens.classe_id
+             JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
+             JOIN inscriptions i ON i.classe_id = ens.classe_id AND i.statut IN ('inscrit', 'redoublant')
+             JOIN eleves el ON el.id = i.eleve_id AND el.supprime_le IS NULL
+             LEFT JOIN inscriptions_transferts t ON t.inscription_id = i.id AND t.retour_le IS NULL
+             LEFT JOIN notes n ON n.evaluation_id = ev.id AND n.inscription_id = i.id
+             WHERE ev.id = ? AND ev.supprime_le IS NULL
+               AND date(ev.date_evaluation) < date('now')
+               AND t.id IS NULL
+               AND (n.id IS NULL OR (n.valeur IS NULL AND n.absent = 0)){$classFilter}
+             ORDER BY el.nom, el.prenom",
+            $params
+        );
+    }
+
+    /**
+     * @param array<int, int>|null $classeIds Null means all classes; an empty list means no classes.
+     * @return array{0: string, 1: array<int, int>}
+     */
+    private function overdueEvaluationsSql(?array $classeIds): array
+    {
+        $params = [];
+        $classFilter = '';
+        if ($classeIds !== null) {
+            if ($classeIds === []) {
+                $classFilter = ' AND 1 = 0';
+            } else {
+                $classFilter = ' AND ens.classe_id IN (' . implode(',', array_fill(0, count($classeIds), '?')) . ')';
+                foreach ($classeIds as $classeId) {
+                    $params[] = $classeId;
+                }
+            }
+        }
+
+        return [
+            "WITH overdue_evaluations AS (
+                SELECT ev.id AS evaluation_id, ev.titre AS evaluation, ev.date_evaluation,
+                       ens.id AS enseignement_id, ens.classe_id,
+                       m.nom AS matiere, c.nom || ' (' || a.libelle || ')' AS classe,
+                       COUNT(i.id) AS notes_manquantes
+                FROM evaluations ev
+                JOIN enseignements ens ON ens.id = ev.enseignement_id
+                JOIN matieres m ON m.id = ens.matiere_id
+                JOIN classes c ON c.id = ens.classe_id
+                JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
+                JOIN inscriptions i ON i.classe_id = ens.classe_id AND i.statut IN ('inscrit', 'redoublant')
+                JOIN eleves el ON el.id = i.eleve_id AND el.supprime_le IS NULL
+                LEFT JOIN inscriptions_transferts t ON t.inscription_id = i.id AND t.retour_le IS NULL
+                LEFT JOIN notes n ON n.evaluation_id = ev.id AND n.inscription_id = i.id
+                WHERE ev.supprime_le IS NULL
+                  AND date(ev.date_evaluation) < date('now')
+                  AND t.id IS NULL
+                  AND (n.id IS NULL OR (n.valeur IS NULL AND n.absent = 0)){$classFilter}
+                GROUP BY ev.id, ev.titre, ev.date_evaluation, ens.id, ens.classe_id, m.nom, c.nom, a.libelle
+             )",
+            $params,
+        ];
     }
 
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */

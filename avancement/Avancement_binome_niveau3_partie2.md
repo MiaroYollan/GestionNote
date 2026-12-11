@@ -69,9 +69,9 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 11/12/2026 | ETU004304 |
 | Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 11/12/2026 | ETU004304 |
 | Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
 | Calcul des alertes réalisé côté base de données | [ ] | … | … |
 

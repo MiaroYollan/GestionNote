@@ -139,17 +139,44 @@ final class DashboardController
         }
 
         $model = new DashboardModel($this->db);
-        $total = $model->getLowAverageCount($classeIds);
         $perPage = 10;
+        $lowAverageCount = $model->getLowAverageCount($classeIds);
+        $overdueEvaluationCount = $model->getOverdueEvaluationCount($classeIds);
+        $requestedType = $this->app->request()->query->type ?? 'moyennes';
+        $type = is_string($requestedType) && in_array($requestedType, ['moyennes', 'evaluations'], true)
+            ? $requestedType
+            : 'moyennes';
+        $requestedEvaluationId = filter_var($this->app->request()->query->evaluation ?? null, FILTER_VALIDATE_INT);
+        $evaluationId = $type === 'evaluations' && is_int($requestedEvaluationId) && $requestedEvaluationId > 0
+            ? $requestedEvaluationId
+            : null;
+        $isEvaluationDetail = $type === 'evaluations' && $evaluationId !== null;
+        $total = $type === 'moyennes' ? $lowAverageCount : $overdueEvaluationCount;
         $totalPages = max(1, (int) ceil($total / $perPage));
         $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
         $page = min(max(1, is_int($requestedPage) ? $requestedPage : 1), $totalPages);
-        $students = $model->getLowAverageStudents($classeIds, $perPage, ($page - 1) * $perPage);
+        $students = [];
+        $evaluations = [];
+        if ($type === 'moyennes') {
+            $students = $model->getLowAverageStudents($classeIds, $perPage, ($page - 1) * $perPage);
+        } elseif ($isEvaluationDetail) {
+            $students = $model->getOverdueEvaluationStudents($evaluationId, $classeIds);
+            $total = count($students);
+            $totalPages = 1;
+            $page = 1;
+        } else {
+            $evaluations = $model->getOverdueEvaluations($classeIds, $perPage, ($page - 1) * $perPage);
+        }
         $base = rtrim((string) $this->app->request()->base, '/');
 
         $content = $this->app->view()->fetch('dashboard/alertes', [
             'user' => $user,
             'students' => $students,
+            'evaluations' => $evaluations,
+            'type' => $type,
+            'evaluationId' => $evaluationId,
+            'lowAverageCount' => $lowAverageCount,
+            'overdueEvaluationCount' => $overdueEvaluationCount,
             'total' => $total,
             'page' => $page,
             'totalPages' => $totalPages,
@@ -179,7 +206,9 @@ final class DashboardController
         $query = $this->searchDashboardQuery();
         $sort = $this->dashboardSort(['classe', 'niveau', 'effectif', 'evaluations', 'moyenne'], 'classe');
         $direction = $this->dashboardDirection();
-        $lowAverageCount = (new DashboardModel($this->db))->getLowAverageCount($classIds);
+        $dashboardModel = new DashboardModel($this->db);
+        $lowAverageCount = $dashboardModel->getLowAverageCount($classIds);
+        $overdueEvaluationCount = $dashboardModel->getOverdueEvaluationCount($classIds);
         $filteredClasses = $query === '' ? $classes : array_values(array_filter($classes, static function ($class) use ($query): bool {
             return mb_stripos(implode(' ', [(string) ($class['nom'] ?? ''), (string) ($class['niveau'] ?? ''), (string) ($class['matieres'] ?? '')]), $query) !== false;
         }));
@@ -200,6 +229,7 @@ final class DashboardController
             'sort' => $sort,
             'direction' => $direction,
             'lowAverageCount' => $lowAverageCount,
+            'overdueEvaluationCount' => $overdueEvaluationCount,
             'base' => $base,
         ]);
         $this->app->render('layout', [
@@ -231,6 +261,7 @@ final class DashboardController
         $sort = $this->dashboardSort(['eleve', 'matricule', 'classe', 'moyenne'], 'matricule');
         $direction = $this->dashboardDirection();
         $lowAverageCount = $model->getLowAverageCount();
+        $overdueEvaluationCount = $model->getOverdueEvaluationCount();
         $totalNotes = $model->getTotalMoyennes($classeId, $query);
         $totalPages = max(1, (int) ceil($totalNotes / $perPage));
         $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
@@ -247,6 +278,7 @@ final class DashboardController
             'page'        => $page,
             'totalPages'  => $totalPages,
             'lowAverageCount' => $lowAverageCount,
+            'overdueEvaluationCount' => $overdueEvaluationCount,
             'filterOptions' => ['classe' => $classes],
             'filters' => ['classe' => $classeId === null ? '' : (string) $classeId],
             'query' => $query,
