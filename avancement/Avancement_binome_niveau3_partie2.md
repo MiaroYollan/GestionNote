@@ -255,7 +255,7 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
+| Membre 1 (ETU 1) | Creation des alertes |
 | Membre 2 (ETU 2) | … |
 
 ---
