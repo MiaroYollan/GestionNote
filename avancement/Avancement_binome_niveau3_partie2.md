@@ -249,7 +249,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | 1h | Preference, langue, alerte | Gestion de la perte de connexion |  |
 
 ---
 
@@ -258,7 +258,7 @@ Une ligne par séance de travail.
 | Membre | Principales contributions |
 |---|---|
 | Membre 1 (ETU 1) | Creation des alertes |
-| Membre 2 (ETU 2) | … |
+| Membre 2 (ETU 2) | Creation des preference pour chaque utilisateurs |
 
 ---
 
