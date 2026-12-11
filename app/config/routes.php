@@ -11,6 +11,7 @@
 use App\Controller\AuthController;
 use App\Controller\AdminController;
 use App\Controller\AdminEleveController;
+use App\Controller\AuditLogController;
 use App\Controller\ClasseController;
 use App\Controller\DashboardController;
 use App\Controller\ErrorController;
@@ -84,6 +85,7 @@ $router->group('', function (Router $router) use ($config, $app) {
         // --- Réservé aux ADMINS ---
         $router->group('/admin', function (Router $router) {
             $router->get('/gestion', [AdminController::class, 'index']);
+            $router->get('/journal', [AuditLogController::class, 'index']);
             // Ancienne URL d'administration conservée pour les liens et clients existants.
             $router->get('/utilisateurs', [AdminController::class, 'index']);
 

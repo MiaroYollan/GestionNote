@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Mot de passe oublié | À faire | … |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
-| 3 | Journal des actions sensibles | À faire | … |
+| 3 | Journal des actions sensibles | En cours | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | Terminé | 06/12/2026 |
 | 6 | Jalon de la partie 1 | Terminé | 06/12/2026 |
@@ -90,19 +90,21 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog`(journal d'action) ajoutée au schéma | [x] | 06/12/2026 | ETU004304 |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | ETU004304 |
+| Connexions échouées enregistrées | [x] | 11/12/2026 | ETU004304 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 11/12/2026 | ETU004304 |
+| Changements de rôle enregistrés | [x] | 11/12/2026 | ETU004304 |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 11/12/2026 | ETU004304 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 11/12/2026 | ETU004304 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11/12/2026 | ETU004304 |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Échec de connexion | Repérer les tentatives d'accès non autorisées |
+| Suppression logique ou définitive | Garder une trace des retraits d'élèves, matières, classes ou comptes |
+| Changement de rôle | Tracer les changements de privilèges |
 
 ---
 
@@ -127,12 +129,12 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | refusé avec le message "Ce lien est invalide, expiré ou a déjà été utilisé." |
+| Jeton de réinitialisation déjà utilisé | Refusé | "Ce lien est invalide, expiré ou a déjà été utilisé." |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | "Si cette adresse est associée à un compte, utilisez le lien de démonstration ci-dessous." |
+| Plusieurs demandes rapprochées | Limite appliquée |  |
+| Accès au journal avec un compte non administrateur | Refus (403) | Visiteur non connecté redirigé vers `/login` ; si il n'est pas admin Erreur 403 Accès refusé |
+| Changement de statut non autorisé par un utilisateur | Refus |  |
 
 **Autres tests réalisés :** …
 
@@ -140,10 +142,10 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 ## Étape 6 : Jalon de la partie 1
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
 **Adresse du dernier commit : …**
 
@@ -156,11 +158,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | Creation du jeton ainsi que son expiration | copilot | comment creer le jeton et l'integrer avec le mot de passe oublie | demande de reinitialisation et on ne change pas directement le mdp mais on attend quelque minute et ca ne marche pas | Lien de démonstration affiché directement sur la page durée de validité 1 min |
-| … | … | … | … | … |
-| … | … | … | … | … |
-| … | … | … | … | … |
-| … | … | … | … | … |
-| … | … | … | … | … |
+| Journal des actions sensibles | Copilot |enregistrer les événements sensibles et permettre leur consultation par l'administrateur | Relecture des fichiers ; tests | Table/trigger et écran admin |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -174,7 +172,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | 2h30 | Mot de passe oublie; Vérification de l'adresse e-mail; Journal des actions sensibles; Historique des changements de statut des commandes; Tests de sécurité de la partie 1 |  | changement de statut |
 
 ---
 
