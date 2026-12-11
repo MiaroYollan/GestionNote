@@ -34,6 +34,8 @@ use flight\database\SimplePdo;
  */
 class DashboardModel extends ActiveRecord
 {
+    public const LOW_AVERAGE_THRESHOLD = 10.0;
+
     private SimplePdo $db;
 
     /**
@@ -55,7 +57,7 @@ class DashboardModel extends ActiveRecord
     }
 
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
-    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null, string $query = '', string $sort = 'matricule', string $direction = 'asc'): array
+    public function getAllMoyennes(int $limit = 10, int $offset = 0, ?int $classeId = null, string $query = '', string $sort = 'matricule', string $direction = 'asc', bool $lowAverageOnly = false): array
     {
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
@@ -63,6 +65,10 @@ class DashboardModel extends ActiveRecord
         $params = $classeId !== null ? [$classeId] : [];
         if ($classeId !== null) $conditions[] = 'classe_id = ?';
         if ($query !== '') { $conditions[] = '(eleve LIKE ? OR matricule LIKE ? OR classe LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%', '%' . $query . '%'); }
+        if ($lowAverageOnly) {
+            $conditions[] = 'moyenne < ?';
+            $params[] = self::LOW_AVERAGE_THRESHOLD;
+        }
         $classFilter = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $sortColumns = ['eleve' => 'eleve', 'matricule' => 'matricule', 'classe' => 'classe', 'moyenne' => 'moyenne'];
         $sortColumn = $sortColumns[$sort] ?? 'matricule';
@@ -76,12 +82,16 @@ class DashboardModel extends ActiveRecord
         );
     }
 
-    public function getTotalMoyennes(?int $classeId = null, string $query = ''): int
+    public function getTotalMoyennes(?int $classeId = null, string $query = '', bool $lowAverageOnly = false): int
     {
         $conditions = [];
         $params = $classeId !== null ? [$classeId] : [];
         if ($classeId !== null) $conditions[] = 'classe_id = ?';
         if ($query !== '') { $conditions[] = '(eleve LIKE ? OR matricule LIKE ? OR classe LIKE ?)'; array_push($params, '%' . $query . '%', '%' . $query . '%', '%' . $query . '%'); }
+        if ($lowAverageOnly) {
+            $conditions[] = 'moyenne < ?';
+            $params[] = self::LOW_AVERAGE_THRESHOLD;
+        }
         $classFilter = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
         $result = $this->db->fetchRow(
             $this->currentAverageSql() . ' SELECT COUNT(*) AS total FROM moyennes' . $classFilter,

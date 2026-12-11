@@ -4,6 +4,8 @@
  * @var int $totalNotes
  * @var int $page
  * @var int $totalPages
+ * @var int $lowAverageCount
+ * @var bool $lowAverageOnly
  * @var string $base
  * @var array{classe: array<int, \flight\util\Collection|array<string, mixed>>} $filterOptions
  * @var array<string, string> $filters
@@ -22,12 +24,24 @@ $niveau = function ($moyenne): string {
 
 <section class="panel">
     <div class="panel__head">
-        <h2>Moyennes des élèves</h2>
+        <h2><?= $lowAverageOnly ? 'Élèves avec une moyenne faible' : 'Moyennes des élèves' ?></h2>
         <span class="muted"><?= $totalNotes ?> résultat<?= $totalNotes > 1 ? 's' : '' ?></span>
         <a class="btn" href="<?= htmlspecialchars($base . '/admin/gestion', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Gérer classes, matières et élèves</a>
     </div>
 
+    <?php if ($lowAverageCount > 0): ?>
+        <div class="notice notice--warning" role="status">
+            <p><span aria-hidden="true">⚠</span> <?= $lowAverageCount ?> élève<?= $lowAverageCount > 1 ? 's ont' : ' a' ?> une moyenne générale inférieure à <?= number_format(\App\Model\DashboardModel::LOW_AVERAGE_THRESHOLD, 0) ?>/20.</p>
+            <?php if (!$lowAverageOnly): ?>
+                <a class="link" href="<?= htmlspecialchars($base . '/dashboard?' . http_build_query(['alerte' => 'moyenne-faible']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Afficher les élèves concernés</a>
+            <?php else: ?>
+                <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Afficher toutes les moyennes</a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
+        <?php if ($lowAverageOnly): ?><input type="hidden" name="alerte" value="moyenne-faible"><?php endif; ?>
         <label class="list-filters__field"><span>Recherche</span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="Élève, matricule ou classe" data-debounce></label>
         <label class="list-filters__field">
             <span>Classe</span>
@@ -43,7 +57,7 @@ $niveau = function ($moyenne): string {
         </select></label>
         <label class="list-filters__field"><span>Ordre</span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>>Croissant (A à Z / plus petit au plus grand)</option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>>Décroissant (Z à A / plus grand au plus petit)</option></select></label>
         <button class="btn" type="submit">Filtrer</button>
-        <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
+        <a class="link" href="<?= htmlspecialchars($base . ($lowAverageOnly ? '?alerte=moyenne-faible' : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
     </form>
 
     <?php if (empty($notes)): ?>
@@ -95,6 +109,10 @@ $niveau = function ($moyenne): string {
             <?php
                 $previousParams = ['page' => $page - 1, 'tri' => $sort, 'ordre' => $direction, 'q' => $query];
                 $nextParams = ['page' => $page + 1, 'tri' => $sort, 'ordre' => $direction, 'q' => $query];
+                if ($lowAverageOnly) {
+                    $previousParams['alerte'] = 'moyenne-faible';
+                    $nextParams['alerte'] = 'moyenne-faible';
+                }
                 if ($filters['classe'] !== '') {
                     $previousParams['classe'] = $filters['classe'];
                     $nextParams['classe'] = $filters['classe'];

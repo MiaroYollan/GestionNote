@@ -428,6 +428,7 @@ h1, h2, p { margin: 0; }
 .btn--danger { background: var(--danger); color: var(--text-primary); }
 .notice, .errors { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius-md); }
 .notice--success { border: 1px solid var(--accent-border); color: var(--success); }
+.notice--warning { border: 1px solid var(--warning); color: var(--text-primary); }
 .errors { border: 1px solid var(--danger); color: var(--danger); }
 .student-details { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: var(--space-3); }
 .student-details dt { color: var(--text-muted); }

@@ -179,12 +179,14 @@ final class DashboardController
         $query = $this->searchDashboardQuery();
         $sort = $this->dashboardSort(['eleve', 'matricule', 'classe', 'moyenne'], 'matricule');
         $direction = $this->dashboardDirection();
-        $totalNotes = $model->getTotalMoyennes($classeId, $query);
+        $lowAverageOnly = ($this->app->request()->query->alerte ?? '') === 'moyenne-faible';
+        $lowAverageCount = $model->getTotalMoyennes(null, '', true);
+        $totalNotes = $model->getTotalMoyennes($classeId, $query, $lowAverageOnly);
         $totalPages = max(1, (int) ceil($totalNotes / $perPage));
         $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
         $page = is_int($requestedPage) ? max(1, $requestedPage) : 1;
         $page = min($page, $totalPages);
-        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId, $query, $sort, $direction);
+        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId, $query, $sort, $direction, $lowAverageOnly);
 
         $csrf = $this->csrf();
 
@@ -194,6 +196,8 @@ final class DashboardController
             'totalNotes'  => $totalNotes,
             'page'        => $page,
             'totalPages'  => $totalPages,
+            'lowAverageCount' => $lowAverageCount,
+            'lowAverageOnly' => $lowAverageOnly,
             'filterOptions' => ['classe' => $classes],
             'filters' => ['classe' => $classeId === null ? '' : (string) $classeId],
             'query' => $query,
