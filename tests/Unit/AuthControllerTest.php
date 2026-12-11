@@ -225,8 +225,8 @@ class AuthControllerTest extends TestCase
         self::assertIsString($storedExpiry);
         $expiresAt = strtotime($storedExpiry);
         self::assertIsInt($expiresAt);
-        self::assertGreaterThanOrEqual(time() + 3590, $expiresAt);
-        self::assertLessThanOrEqual(time() + 3600, $expiresAt);
+        self::assertGreaterThanOrEqual(time() + 50, $expiresAt);
+        self::assertLessThanOrEqual(time() + 60, $expiresAt);
     }
 
     public function testRegisterValidationRedirectsInsteadOfReturningPostResponse(): void

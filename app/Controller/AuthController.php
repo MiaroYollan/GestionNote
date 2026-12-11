@@ -15,6 +15,7 @@ final class AuthController
     private const MAX_TENTATIVES = 5;
     private const RESET_REQUEST_WINDOW_SECONDS = 900;
     private const MAX_RESET_REQUESTS_PER_WINDOW = 3;
+    private const RESET_TOKEN_TTL_SECONDS = 60;
 
     public function __construct(
         private Engine $app,
@@ -110,7 +111,7 @@ final class AuthController
                             $this->db->runQuery(
                                 'INSERT INTO jetons_reinitialisation (utilisateur_id, jeton_hash, expire_le)
                                  VALUES (?, ?, ?)',
-                                [(int) $user['id'], $tokenHash, gmdate('Y-m-d H:i:s', $now + 3600)]
+                                [(int) $user['id'], $tokenHash, gmdate('Y-m-d H:i:s', $now + self::RESET_TOKEN_TTL_SECONDS)]
                             );
                             $this->db->commit();
                             $resetLink = $this->config->baseUrl() . 'reinitialiser-mot-de-passe/' . $token;

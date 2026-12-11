@@ -55,17 +55,17 @@
 | Page de saisie du nouveau mot de passe | [x] | 11/12/2026 | ETU004304 |
 | Jeton à usage unique, invalidé après emploi | [x] | 11/12/2026 | ETU004304 |
 | Message identique que le compte existe ou non | [x] | 11/12/2026 | ETU004304 |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Limite du nombre de demandes par adresse ou par période | [x] | 11/12/2026 | ETU004304 |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 1 min, pour réduire au minimum la durée pendant laquelle un jeton intercepté pourrait être utilisé; le lien doit être ouvert immédiatement
+- Jeton stocké en clair ou haché, avec la raison : haché avec SHA-256 en base, afin qu'un accès à la base ne révèle pas directement un jeton utilisable
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : envoi simulé; en développement, le lien s'affiche sur la page, sans e-mail réel ni fichier de log
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en servir
 
 ---
 
@@ -90,7 +90,7 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
+| Table `AuditLog`(journal d'action) ajoutée au schéma | [x] | 06/12/2026 | ETU004304 |
 | Connexions échouées enregistrées | [ ] | … | … |
 | Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
 | Changements de rôle enregistrés | [ ] | … | … |
@@ -155,6 +155,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Creation du jeton ainsi que son expiration | copilot | comment creer le jeton et l'integrer avec le mot de passe oublie | demande de reinitialisation et on ne change pas directement le mdp mais on attend quelque minute et ca ne marche pas | Lien de démonstration affiché directement sur la page durée de validité 1 min |
+| … | … | … | … | … |
+| … | … | … | … | … |
+| … | … | … | … | … |
+| … | … | … | … | … |
 | … | … | … | … | … |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
