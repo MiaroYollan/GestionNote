@@ -1,6 +1,7 @@
 <?php
 /**
  * @var string|null $error
+ * @var string|null $success
  * @var string $csrf
  * @var array{email: string} $old
  * @var string $base_url
@@ -36,6 +37,9 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
             <?php if ($error): ?>
                 <p class="auth-alert" role="alert">⚠ <?= $escape($error) ?></p>
             <?php endif; ?>
+            <?php if ($success): ?>
+                <p class="auth-alert" role="status"><?= $escape($success) ?></p>
+            <?php endif; ?>
 
             <form class="auth-form" method="post" action="<?= $escape($base_url . 'login') ?>">
                 <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">
@@ -48,6 +52,8 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
                     <label for="password">Mot de passe</label>
                     <input id="password" type="password" name="password" autocomplete="current-password" required>
                 </div>
+
+                <p class="auth-switch"><a class="auth-link" href="<?= $escape($base_url . 'mot-de-passe-oublie') ?>">Mot de passe oublié ?</a></p>
 
                 <button class="btn auth-submit" type="submit">Se connecter</button>
             </form>

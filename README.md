@@ -18,6 +18,10 @@ Le script crée `database/database.sqlite`, puis charge le schéma, les données
 
 Les tests et l'analyse statique se lancent avec `composer test` et `composer analyse`.
 
+## Réinitialisation du mot de passe
+
+Depuis **/login**, ouvrir **Mot de passe oublié ?** et saisir l'adresse du compte. Le retour est identique si l'adresse existe ou non. En `APP_ENV=development`, le lien de démonstration apparaît directement sur la page après l'envoi du formulaire. Le jeton est valable une heure, stocké sous forme hachée et invalidé après utilisation. Les demandes sont limitées à une par minute par session et trois par compte sur quinze minutes.
+
 ---
 
 ## Project structure
