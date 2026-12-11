@@ -165,7 +165,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Etape 3 | Codex | Comment ca marche le changement de language ? |  | Creation d'une table de converertion dans Translator.php |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -173,7 +173,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+On sait maintenant comment pourais marcher la traduction d'une page dans differente langues
 
 ---
 
