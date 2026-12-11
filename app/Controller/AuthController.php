@@ -7,16 +7,23 @@ namespace App\Controller;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use App\Utils\Config;
+use App\Utils\EmailVerificationMailer;
 
 final class AuthController
 {
     private const MAX_TENTATIVES = 5;
+    private Config $config;
+    private EmailVerificationMailer $verificationMailer;
 
     public function __construct(
         private Engine $app,
         private SimplePdo $db,
         private Session $session,
+        ?Config $config = null,
     ) {
+        $this->config = $config ?? new Config([]);
+        $this->verificationMailer = new EmailVerificationMailer($this->config);
     }
     // ---------- Connexion ----------
     public function showLogin(): void
@@ -31,6 +38,7 @@ final class AuthController
         $this->app->render('auth/login', [
             'csrf' => $this->csrf(),
             'error' => is_string($flash['error'] ?? null) ? $flash['error'] : null,
+            'success' => is_string($flash['success'] ?? null) ? $flash['success'] : null,
             'old' => ['email' => is_string($flash['email'] ?? null) ? $flash['email'] : ''],
         ]);
     }
@@ -80,6 +88,15 @@ final class AuthController
                 );
             }
             $this->loginError('E-mail ou mot de passe incorrect.', $email);
+            return;
+        }
+
+        if ((string) $user['role'] === 'eleve' && (int) $user['email_verifie'] !== 1) {
+            $db->runQuery(
+                'UPDATE utilisateurs SET tentatives_echouees = 0, verrouille_jusqua = NULL WHERE id = ?',
+                [$user['id']]
+            );
+            $this->loginError('Adresse e-mail non vérifiée. Consultez votre boîte de réception ou contactez l’administrateur.', $email);
             return;
         }
 
@@ -146,6 +163,7 @@ final class AuthController
         if (strlen($pass) < 8)                                $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
         if ($pass !== $confirm)                               $errors[] = 'Les mots de passe ne correspondent pas.';
 
+        $verificationToken = '';
         if (!$errors) {
             $db = $this->db;
             try {
@@ -166,6 +184,12 @@ final class AuthController
                 $eleveId = (int) $db->lastInsertId();
                 $db->runQuery('UPDATE eleves SET matricule = ? WHERE id = ?', [sprintf('ETU%04d', $eleveId), $eleveId]);
 
+                $verificationToken = bin2hex(random_bytes(32));
+                $db->runQuery(
+                    'INSERT INTO jetons_verification_email (utilisateur_id, email_a_verifier, jeton_hash, expire_le) VALUES (?, ?, ?, ?)',
+                    [$userId, $old['email'], hash('sha256', $verificationToken), gmdate('Y-m-d H:i:s', time() + 86400)]
+                );
+
                 $db->commit();
             } catch (\PDOException $e) {
                 if ($db->inTransaction()) $db->rollBack();
@@ -181,6 +205,65 @@ final class AuthController
             return;
         }
 
+        $sent = $this->verificationMailer->send($old['email'], $verificationToken);
+        $this->session->set('auth_login_flash', [
+            'success' => $sent
+                ? 'Compte créé. Consultez votre boîte e-mail pour vérifier votre adresse.'
+                : 'Compte créé, mais l’e-mail de vérification n’a pas pu être envoyé. Vérifiez la configuration de messagerie ou contactez l’administrateur.',
+        ]);
+        $this->app->redirect('/login');
+    }
+
+    public function verifyEmail(): void
+    {
+        $this->preventAuthPageCaching();
+        $token = (string) ($this->app->request()->query->token ?? '');
+        if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
+            $this->session->set('auth_login_flash', ['error' => 'Ce lien de vérification est invalide ou expiré.']);
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $row = $this->db->fetchRow(
+            'SELECT utilisateur_id, email_a_verifier, expire_le FROM jetons_verification_email WHERE jeton_hash = ?',
+            [hash('sha256', $token)]
+        );
+        if ($row === null || strtotime((string) $row['expire_le'] . ' UTC') < time()) {
+            $this->session->set('auth_login_flash', ['error' => 'Ce lien de vérification est invalide ou expiré.']);
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->runQuery(
+                'UPDATE utilisateurs SET email = ?, email_verifie = 1, email_verifie_le = CURRENT_TIMESTAMP WHERE id = ? AND supprime_le IS NULL',
+                [(string) $row['email_a_verifier'], (int) $row['utilisateur_id']]
+            );
+            $this->db->runQuery('DELETE FROM jetons_verification_email WHERE utilisateur_id = ?', [(int) $row['utilisateur_id']]);
+            $this->db->commit();
+        } catch (\PDOException $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('auth_login_flash', ['error' => 'Cette adresse e-mail est déjà associée à un autre compte.']);
+            $this->app->redirect('/login');
+            return;
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+
+        $sessionUser = $this->session->get('user');
+        if (is_array($sessionUser) && (int) ($sessionUser['id'] ?? 0) === (int) $row['utilisateur_id']) {
+            $sessionUser['email'] = (string) $row['email_a_verifier'];
+            $sessionUser['name'] = $this->displayName((int) $row['utilisateur_id'], (string) $row['email_a_verifier']);
+            $this->session->set('user', $sessionUser);
+        }
+
+        $this->session->set('auth_login_flash', ['success' => 'Adresse e-mail vérifiée. Vous pouvez maintenant vous connecter.']);
         $this->app->redirect('/login');
     }
 

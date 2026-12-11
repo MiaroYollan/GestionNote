@@ -31,14 +31,15 @@ class EleveModel extends ActiveRecord
     }
 
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
-    public function getAdminPage(int $limit, int $offset): array
+    public function getAdminPage(int $limit, int $offset, string $verification = 'all'): array
     {
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
 
         return $this->db->fetchAll(
             "SELECT e.id, e.matricule, e.nom, e.prenom, e.date_naissance, e.sexe,
-                    e.telephone, u.email,
+                    e.telephone, u.email, u.email_verifie, u.email_verifie_le,
+                    j.email_a_verifier AS email_en_attente,
                     (SELECT c.nom || ' (' || a.libelle || ')' FROM inscriptions i
                      JOIN classes c ON c.id = i.classe_id
                      JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
@@ -46,20 +47,33 @@ class EleveModel extends ActiveRecord
                        AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = i.id AND t.retour_le IS NULL)
                      ORDER BY i.date_inscription DESC, i.id DESC LIMIT 1) AS classe
              FROM eleves e JOIN utilisateurs u ON u.id = e.utilisateur_id
-             WHERE e.supprime_le IS NULL AND u.supprime_le IS NULL
+             LEFT JOIN jetons_verification_email j ON j.utilisateur_id = u.id
+             WHERE e.supprime_le IS NULL AND u.supprime_le IS NULL" . $this->verificationCondition($verification) . "
              ORDER BY e.nom, e.prenom, e.id
              LIMIT " . $limit . ' OFFSET ' . $offset
         );
     }
 
-    public function getAdminCount(): int
+    public function getAdminCount(string $verification = 'all'): int
     {
         $row = $this->db->fetchRow(
             'SELECT COUNT(*) AS total FROM eleves e JOIN utilisateurs u ON u.id = e.utilisateur_id
-             WHERE e.supprime_le IS NULL AND u.supprime_le IS NULL'
+             WHERE e.supprime_le IS NULL AND u.supprime_le IS NULL' . $this->verificationCondition($verification)
         );
 
         return $row === null ? 0 : (int) $row['total'];
+    }
+
+    private function verificationCondition(string $verification): string
+    {
+        if ($verification === 'verified') {
+            return ' AND u.email_verifie = 1';
+        }
+        if ($verification === 'pending') {
+            return ' AND u.email_verifie = 0';
+        }
+
+        return '';
     }
 
     /** @return \flight\util\Collection|array<string, mixed>|null */
@@ -67,7 +81,8 @@ class EleveModel extends ActiveRecord
     {
         return $this->db->fetchRow(
             "SELECT e.id, e.utilisateur_id, e.matricule, e.nom, e.prenom, e.date_naissance,
-                    e.sexe, e.telephone, e.adresse, u.email,
+                    e.sexe, e.telephone, e.adresse, u.email, u.email_verifie, u.email_verifie_le,
+                    j.email_a_verifier AS email_en_attente,
                     (SELECT i.classe_id FROM inscriptions i WHERE i.eleve_id = e.id
                      AND i.statut IN ('inscrit','redoublant')
                      AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = i.id AND t.retour_le IS NULL)
@@ -78,6 +93,7 @@ class EleveModel extends ActiveRecord
                        AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = i.id AND t.retour_le IS NULL)
                      ORDER BY i.date_inscription DESC, i.id DESC LIMIT 1) AS classe
              FROM eleves e JOIN utilisateurs u ON u.id = e.utilisateur_id
+             LEFT JOIN jetons_verification_email j ON j.utilisateur_id = u.id
              WHERE e.id = ? AND e.supprime_le IS NULL AND u.supprime_le IS NULL",
             [$id]
         );
@@ -86,6 +102,29 @@ class EleveModel extends ActiveRecord
     public function classExists(int $id): bool
     {
         return $id > 0 && $this->db->fetchRow('SELECT id FROM classes WHERE id = ?', [$id]) !== null;
+    }
+
+    public function verifyEmail(int $id): bool
+    {
+        $this->db->runQuery(
+            'UPDATE utilisateurs
+             SET email_verifie = 1, email_verifie_le = CURRENT_TIMESTAMP
+             WHERE id = (SELECT utilisateur_id FROM eleves WHERE id = ? AND supprime_le IS NULL)
+               AND supprime_le IS NULL',
+            [$id]
+        );
+        $this->db->runQuery(
+            'DELETE FROM jetons_verification_email
+             WHERE utilisateur_id = (SELECT utilisateur_id FROM eleves WHERE id = ?)',
+            [$id]
+        );
+
+        return $this->db->fetchRow(
+            'SELECT u.id FROM utilisateurs u
+             JOIN eleves e ON e.utilisateur_id = u.id
+             WHERE e.id = ? AND e.supprime_le IS NULL AND u.supprime_le IS NULL AND u.email_verifie = 1',
+            [$id]
+        ) !== null;
     }
 
     public function createAdmin(

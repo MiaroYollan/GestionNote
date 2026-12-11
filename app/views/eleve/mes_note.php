@@ -2,6 +2,7 @@
 /**
  * @var array<int, \flight\util\Collection|array<string, mixed>> $notes
  * @var int $totalNotes
+ * @var array<int, \flight\util\Collection|array<string, mixed>> $history
  * @var array<string, array<int, string>> $filterOptions
  * @var array<string, string> $filters
  * @var string $base
@@ -94,5 +95,7 @@
         </div>
     <?php endif; ?>
 </section>
+
+<?php include __DIR__ . '/../partials/note_history.php'; ?>
 
 <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour au tableau de bord</a>

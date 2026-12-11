@@ -6,6 +6,8 @@ namespace App\Controller;
 
 use App\Model\AdminModel;
 use App\Model\EleveModel;
+use App\Utils\Config;
+use App\Utils\EmailVerificationMailer;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -15,27 +17,31 @@ final class AdminEleveController
     private Engine $app;
     private SimplePdo $db;
     private Session $session;
+    private EmailVerificationMailer $verificationMailer;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Config $config = null)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->verificationMailer = new EmailVerificationMailer($config ?? new Config([]));
     }
 
     public function index(): void
     {
         $model = new EleveModel($this->db);
         $perPage = 10;
-        $total = $model->getAdminCount();
+        $verification = $this->verificationFilter((string) ($this->app->request()->query->verification ?? 'all'));
+        $total = $model->getAdminCount($verification);
         $pages = max(1, (int) ceil($total / $perPage));
         $requested = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
         $page = min($pages, is_int($requested) ? max(1, $requested) : 1);
         $this->render('admin/eleves', [
-            'eleves' => $model->getAdminPage($perPage, ($page - 1) * $perPage),
+            'eleves' => $model->getAdminPage($perPage, ($page - 1) * $perPage, $verification),
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
+            'verification' => $verification,
             'base' => $this->base(),
             'notice' => $this->notice(),
         ], 'Élèves');
@@ -51,7 +57,24 @@ final class AdminEleveController
         $this->render('admin/eleveDetail', [
             'eleve' => $eleve,
             'base' => $this->base(),
+            'csrf' => $this->csrf(),
+            'notice' => $this->notice(),
         ], 'Fiche élève');
+    }
+
+    public function verifyEmail(string $id): void
+    {
+        if (!$this->validCsrf((string) ($this->app->request()->data->csrf ?? ''))) {
+            $this->redirectDetailNotice((int) $id, 'error', 'Session expirée. Rechargez la page puis réessayez.');
+            return;
+        }
+
+        if (!(new EleveModel($this->db))->verifyEmail((int) $id)) {
+            $this->app->halt(404, 'Élève introuvable.');
+            return;
+        }
+
+        $this->redirectDetailNotice((int) $id, 'success', 'L’adresse e-mail a été vérifiée et la date a été enregistrée.');
     }
 
     public function createForm(): void
@@ -124,7 +147,7 @@ final class AdminEleveController
         }
 
         try {
-            (new AdminModel($this->db))->updateEleve(
+            $emailChange = (new AdminModel($this->db))->updateEleve(
                 $eleveId, $fields['email'], $fields['nom'], $fields['prenom'], $fields['date_naissance'],
                 $fields['sexe'], $fields['telephone'], $fields['adresse'], $fields['classe_id']
             );
@@ -139,7 +162,16 @@ final class AdminEleveController
             return;
         }
 
-        $this->redirectNotice('success', 'Les informations de l’élève ont été modifiées.');
+        if ($emailChange === null) {
+            $this->redirectNotice('success', 'Les informations de l’élève ont été modifiées.');
+            return;
+        }
+
+        $sent = $this->verificationMailer->send($emailChange['email'], $emailChange['token']);
+        $message = $sent
+            ? 'Les informations ont été modifiées. L’adresse actuelle reste active jusqu’à la confirmation de la nouvelle adresse.'
+            : 'Les autres informations ont été modifiées, mais l’adresse actuelle est conservée. L’envoi du lien à la nouvelle adresse a échoué.';
+        $this->redirectNotice($sent ? 'success' : 'error', $message);
     }
 
     public function deleteConfirmation(string $id): void
@@ -260,9 +292,19 @@ final class AdminEleveController
         $this->app->redirect($this->base() . '/admin/eleves?' . http_build_query([$type => $message]));
     }
 
+    private function redirectDetailNotice(int $id, string $type, string $message): void
+    {
+        $this->app->redirect($this->base() . '/admin/eleves/' . $id . '/fiche?' . http_build_query([$type => $message]));
+    }
+
     private function base(): string
     {
         return rtrim($this->app->request()->base, '/');
+    }
+
+    private function verificationFilter(string $value): string
+    {
+        return in_array($value, ['verified', 'pending'], true) ? $value : 'all';
     }
 
     private function validCsrf(string $token): bool

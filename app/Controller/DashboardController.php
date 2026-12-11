@@ -69,7 +69,9 @@ final class DashboardController
             return;
         }
 
-        $allNotes = (new NoteModel($this->db))->getDetailsForEleve($eleveId);
+        $noteModel = new NoteModel($this->db);
+        $allNotes = $noteModel->getDetailsForEleve($eleveId);
+        $history = $noteModel->getHistoryForEleve($eleveId);
         $filterOptions = $this->noteFilterOptions($allNotes);
         $filters = $this->selectedNoteFilters($filterOptions);
         $notes = $this->filterNotes($allNotes, $filters);
@@ -97,6 +99,7 @@ final class DashboardController
         $content = $this->app->view()->fetch('eleve/mes_note', [
             'notes' => $notes,
             'totalNotes' => count($allNotes),
+            'history' => $history,
             'filterOptions' => $filterOptions,
             'filters' => $filters,
             'query' => $query,

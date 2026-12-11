@@ -5,6 +5,7 @@
  * @var string $csrf
  * @var string|null $title
  * @var string $base
+ * @var string $csp_nonce
  */
 $base = isset($base) ? rtrim($base, '/') : '';
 $page = $page ?? '';
@@ -42,6 +43,6 @@ $page = $page ?? '';
     </div>
 </div>
 
-<script src="<?= htmlspecialchars($base, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/assets/js/app.js"></script>
+<script nonce="<?= htmlspecialchars($csp_nonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="<?= htmlspecialchars($base, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/assets/js/app.js"></script>
 </body>
 </html>

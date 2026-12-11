@@ -4,6 +4,7 @@
  * @var string $csrf
  * @var array{nom: string, prenom: string, email: string} $old
  * @var string $base_url
+ * @var string $csp_nonce
  */
 $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
@@ -75,6 +76,6 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
             <p class="auth-switch">Déjà inscrit ? <a class="auth-link" href="<?= $escape($base_url . 'login') ?>">Se connecter</a></p>
         </section>
     </main>
-    <script src="<?= $escape($base_url . 'assets/js/app.js') ?>" defer></script>
+    <script nonce="<?= $escape($csp_nonce) ?>" src="<?= $escape($base_url . 'assets/js/app.js') ?>" defer></script>
 </body>
 </html>

@@ -57,6 +57,7 @@ class NoteController
 
         $model = new NoteModel($this->db);
         $allNotes = $model->getDetailsForEleve($eleveId);
+        $history = $model->getHistoryForEleve($eleveId);
         $filterOptions = $this->filterOptions($allNotes);
         $filters = $this->selectedFilters($filterOptions);
         $notes = $this->filterNotes($allNotes, $filters);
@@ -69,7 +70,11 @@ class NoteController
         $base = rtrim($this->app->request()->base, '/');
         $content = $this->app->view()->fetch('admin/noteEleve', [
             'notes' => $notes,
+            'history' => $history,
             'totalNotes' => count($allNotes),
+            'statusTransitions' => NoteModel::STATUS_TRANSITIONS,
+            'csrf' => $csrf,
+            'notice' => $this->noticeFromQuery(),
             'filterOptions' => $filterOptions,
             'filters' => $filters,
             'query' => $query,
@@ -87,6 +92,45 @@ class NoteController
             'csrf'    => $csrf,
             'base'    => $base,
         ]);
+    }
+
+    public function changeStatus(): void
+    {
+        $user = $this->session->get('user');
+        if (!is_array($user) || ($user['role'] ?? null) !== 'admin') {
+            $this->app->halt(403, 'Vous n’êtes pas autorisé à modifier les notes.');
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $evaluationId = (int) ($data->evaluation_id ?? 0);
+        $inscriptionId = (int) ($data->inscription_id ?? 0);
+        if (!$this->validCsrf((string) ($data->csrf ?? ''))) {
+            $this->redirectStatusChange((int) ($data->eleve_id ?? 0), 'error', 'Session expirée. Rechargez la page puis réessayez.');
+            return;
+        }
+
+        $model = new NoteModel($this->db);
+        $eleveId = $model->getEleveIdForTarget($evaluationId, $inscriptionId);
+        if ($eleveId === null) {
+            $this->app->halt(404, 'Évaluation ou inscription introuvable.');
+            return;
+        }
+
+        $status = (string) ($data->statut ?? '');
+        $rawValue = trim((string) ($data->valeur ?? ''));
+        $value = $rawValue !== '' && is_numeric($rawValue) ? (float) $rawValue : null;
+        try {
+            $model->changeStatus($evaluationId, $inscriptionId, $status, $value, (int) ($user['id'] ?? 0));
+        } catch (\RuntimeException $error) {
+            $this->redirectStatusChange($eleveId, 'error', $error->getMessage());
+            return;
+        } catch (\PDOException $error) {
+            $this->redirectStatusChange($eleveId, 'error', 'La note n’a pas pu être enregistrée. Vérifiez la base de données.');
+            return;
+        }
+
+        $this->redirectStatusChange($eleveId, 'success', 'Le statut de la note a été enregistré dans l’historique.');
     }
 
     private function searchQuery(): string
@@ -134,6 +178,39 @@ class NoteController
         }
 
         return $token;
+    }
+
+    private function validCsrf(string $token): bool
+    {
+        $stored = $this->session->get('csrf');
+        return is_string($stored) && hash_equals($stored, $token);
+    }
+
+    /** @return array{type: string, message: string}|null */
+    private function noticeFromQuery(): ?array
+    {
+        $query = $this->app->request()->query;
+        foreach (['success', 'error'] as $type) {
+            $message = $query->{$type} ?? null;
+            if (is_string($message) && $message !== '') {
+                return ['type' => $type, 'message' => $message];
+            }
+        }
+
+        return null;
+    }
+
+    private function redirectStatusChange(int $eleveId, string $type, string $message): void
+    {
+        if ($eleveId < 1) {
+            $this->app->redirect(rtrim((string) $this->app->request()->base, '/') . '/admin/eleves?' . http_build_query([$type => $message]));
+            return;
+        }
+
+        $this->app->redirect(
+            rtrim((string) $this->app->request()->base, '/') . '/admin/eleves/' . $eleveId . '/notes?'
+            . http_build_query([$type => $message])
+        );
     }
 
     /** @param array<int, \flight\util\Collection|array<string, mixed>> $notes

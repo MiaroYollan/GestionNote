@@ -4,6 +4,7 @@
  * @var array<int, \flight\util\Collection|array<string, mixed>> $classes
  * @var array<int, \flight\util\Collection|array<string, mixed>> $matieres
  * @var array<int, \flight\util\Collection|array<string, mixed>> $eleves
+ * @var string $verification
  * @var array{type:string,message:string}|null $notice
  * @var string $base
  * @var string $csrf
@@ -79,18 +80,30 @@ $e = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT
 
 <section class="panel" id="eleves">
     <div class="panel__head"><h2>Informations des élèves</h2><span class="muted"><?= count($eleves) ?> élève<?= count($eleves) === 1 ? '' : 's' ?></span><a class="btn" href="<?= $e($base . '/admin/eleves') ?>">Liste complète et création des élèves</a></div>
-    <?php if ($eleves === []): ?><p class="empty">Aucun élève enregistré.</p><?php else: ?>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Matricule</th><th>Élève / compte</th><th>Classe(s)</th><th>Modifier les informations</th></tr></thead><tbody>
-    <?php foreach ($eleves as $eleve): ?><tr data-search="<?= $e($eleve['matricule'] . ' ' . $eleve['prenom'] . ' ' . $eleve['nom'] . ' ' . $eleve['email'] . ' ' . $eleve['classe']) ?>">
+    <form class="list-filters" method="get" action="<?= $e($base . '/admin/gestion') ?>#eleves">
+        <label class="list-filters__field"><span>Vérification de l’e-mail</span>
+            <select name="verification">
+                <option value="all" <?= $verification === 'all' ? 'selected' : '' ?>>Tous les élèves</option>
+                <option value="verified" <?= $verification === 'verified' ? 'selected' : '' ?>>Adresse vérifiée</option>
+                <option value="pending" <?= $verification === 'pending' ? 'selected' : '' ?>>À vérifier</option>
+            </select>
+        </label>
+        <button class="btn" type="submit">Filtrer</button>
+        <?php if ($verification !== 'all'): ?><a class="link" href="<?= $e($base . '/admin/gestion#eleves') ?>">Effacer le filtre</a><?php endif; ?>
+    </form>
+    <?php if ($eleves === []): ?><p class="empty"><?= $verification === 'all' ? 'Aucun élève enregistré.' : 'Aucun élève ne correspond à ce filtre.' ?></p><?php else: ?>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Matricule</th><th>Élève / compte</th><th>Vérification e-mail</th><th>Classe(s)</th><th>Modifier les informations</th></tr></thead><tbody>
+    <?php foreach ($eleves as $eleve): ?><tr data-search="<?= $e($eleve['matricule'] . ' ' . $eleve['prenom'] . ' ' . $eleve['nom'] . ' ' . $eleve['email'] . ' ' . ($eleve['email_en_attente'] ?? '') . ' ' . $eleve['classe']) ?>">
         <td class="mono"><?= $e($eleve['matricule']) ?></td>
-        <td><?= $e($eleve['prenom'] . ' ' . $eleve['nom']) ?><br><span class="cell-sub"><?= $e($eleve['email']) ?></span></td>
+        <td><?= $e($eleve['prenom'] . ' ' . $eleve['nom']) ?><br><span class="cell-sub"><?= $e($eleve['email']) ?><?php if (!empty($eleve['email_en_attente']) && strcasecmp((string) $eleve['email_en_attente'], (string) $eleve['email']) !== 0): ?><br>Nouvelle adresse en attente : <?= $e($eleve['email_en_attente']) ?><?php endif; ?></span></td>
+        <td><?php if ((int) $eleve['email_verifie'] === 1): ?>Vérifiée<?= $eleve['email_verifie_le'] ? '<br><span class="cell-sub">' . $e($eleve['email_verifie_le']) . '</span>' : '' ?><?php else: ?>À vérifier<?php endif; ?></td>
         <td><?= $e($eleve['classe'] ?: 'Aucune inscription active') ?></td>
         <td><details><summary>Modifier</summary>
             <form class="list-filters" method="post" action="<?= $e($base . '/admin/eleves/' . (int) $eleve['id'] . '/modifier') ?>">
                 <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
                 <label class="list-filters__field"><span>Prénom</span><input name="prenom" value="<?= $e($eleve['prenom']) ?>" required maxlength="100"></label>
                 <label class="list-filters__field"><span>Nom</span><input name="nom" value="<?= $e($eleve['nom']) ?>" required maxlength="100"></label>
-                <label class="list-filters__field"><span>E-mail du compte</span><input type="email" name="email" value="<?= $e($eleve['email']) ?>" required maxlength="254"></label>
+                <label class="list-filters__field"><span>Nouvelle adresse e-mail</span><input type="email" name="email" value="<?= $e(!empty($eleve['email_en_attente']) ? $eleve['email_en_attente'] : $eleve['email']) ?>" required maxlength="254"></label>
                 <label class="list-filters__field"><span>Date de naissance</span><input type="date" name="date_naissance" value="<?= $e($eleve['date_naissance']) ?>"></label>
                 <label class="list-filters__field"><span>Sexe</span><select name="sexe"><option value="">Non renseigné</option><option value="F" <?= $eleve['sexe'] === 'F' ? 'selected' : '' ?>>F</option><option value="M" <?= $eleve['sexe'] === 'M' ? 'selected' : '' ?>>M</option></select></label>
                 <label class="list-filters__field"><span>Téléphone</span><input name="telephone" value="<?= $e($eleve['telephone']) ?>" maxlength="30"></label>

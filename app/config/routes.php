@@ -26,6 +26,12 @@ use App\Middleware\StaffMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
+$app->map('notFound', function () use ($app): void {
+    $app->response()->status(404);
+    $app->render('errors/not_found', ['title' => 'Page introuvable']);
+    $app->response()->send();
+});
+
 $router->group('', function (Router $router) use ($config, $app) {
 
     // ------------------------------------------------------------
@@ -38,6 +44,7 @@ $router->group('', function (Router $router) use ($config, $app) {
     $router->post('/login',    [AuthController::class, 'login']);
     $router->get('/register',  [AuthController::class, 'showRegister']);
     $router->post('/register', [AuthController::class, 'register']);
+    $router->get('/verifier-email', [AuthController::class, 'verifyEmail']);
 
     // Évite l'erreur « favicon » dans la console
     $router->get('/favicon.ico', function () use ($app) {
@@ -87,11 +94,13 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/eleves/nouveau', [AdminEleveController::class, 'createForm']);
             $router->post('/eleves', [AdminEleveController::class, 'create']);
             $router->get('/eleves/@id:[0-9]+/fiche', [AdminEleveController::class, 'detail']);
+            $router->post('/eleves/@id:[0-9]+/verifier-email', [AdminEleveController::class, 'verifyEmail']);
             $router->get('/eleves/@id:[0-9]+/modifier', [AdminEleveController::class, 'editForm']);
             $router->post('/eleves/@id:[0-9]+/modifier', [AdminEleveController::class, 'update']);
             $router->get('/eleves/@id:[0-9]+/supprimer', [AdminEleveController::class, 'deleteConfirmation']);
             $router->post('/eleves/@id:[0-9]+/supprimer', [AdminEleveController::class, 'delete']);
             $router->get('/eleves/@id:[0-9]+/notes', [NoteController::class, 'show']);
+            $router->post('/notes/statut', [NoteController::class, 'changeStatus']);
             // Ancien chemin de consultation, conservé comme alias de la route /notes.
             $router->get('/eleves/@id:[0-9]+', [NoteController::class, 'show']);
 

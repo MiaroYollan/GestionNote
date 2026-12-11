@@ -34,6 +34,13 @@ use flight\database\SimplePdo;
  */
 class NoteModel extends ActiveRecord
 {
+    /** @var array<string, array<int, string>> */
+    public const STATUS_TRANSITIONS = [
+        'Non noté' => ['Noté', 'Absent'],
+        'Noté' => ['Non noté', 'Absent'],
+        'Absent' => ['Non noté', 'Noté'],
+    ];
+
     private SimplePdo $db;
 
     /**
@@ -78,5 +85,91 @@ class NoteModel extends ActiveRecord
     {
         $row = $this->db->fetchRow('SELECT prenom, nom FROM eleves WHERE id = ?', [$eleveId]);
         return $row === null ? null : trim((string) $row['prenom'] . ' ' . (string) $row['nom']);
+    }
+
+    /** @return array<int, \flight\util\Collection|array<string, mixed>> */
+    public function getHistoryForEleve(int $eleveId): array
+    {
+        return $this->db->fetchAll(
+            "SELECT h.id, h.action, h.ancienne_valeur, h.nouvelle_valeur,
+                    h.ancien_statut, h.nouveau_statut, h.modifie_le,
+                    COALESCE(u.email, 'Système') AS utilisateur,
+                    ev.titre AS evaluation, m.nom AS matiere
+             FROM historique_notes h
+             JOIN notes n ON n.id = h.note_id
+             JOIN inscriptions i ON i.id = n.inscription_id
+             JOIN evaluations ev ON ev.id = n.evaluation_id
+             JOIN enseignements ens ON ens.id = ev.enseignement_id
+             JOIN matieres m ON m.id = ens.matiere_id
+             LEFT JOIN utilisateurs u ON u.id = h.modifie_par
+             WHERE i.eleve_id = ?
+             ORDER BY h.modifie_le ASC, h.id ASC",
+            [$eleveId]
+        );
+    }
+
+    public function getEleveIdForTarget(int $evaluationId, int $inscriptionId): ?int
+    {
+        $row = $this->db->fetchRow(
+            'SELECT i.eleve_id FROM evaluations ev
+             JOIN enseignements ens ON ens.id = ev.enseignement_id
+             JOIN inscriptions i ON i.id = ? AND i.classe_id = ens.classe_id
+             WHERE ev.id = ? AND ev.supprime_le IS NULL',
+            [$inscriptionId, $evaluationId]
+        );
+
+        return $row === null ? null : (int) $row['eleve_id'];
+    }
+
+    public function changeStatus(int $evaluationId, int $inscriptionId, string $newStatus, ?float $value, int $actorId): void
+    {
+        $target = $this->db->fetchRow(
+            'SELECT ev.bareme FROM evaluations ev
+             JOIN enseignements ens ON ens.id = ev.enseignement_id
+             JOIN inscriptions i ON i.id = ? AND i.classe_id = ens.classe_id
+             WHERE ev.id = ? AND ev.supprime_le IS NULL',
+            [$inscriptionId, $evaluationId]
+        );
+        if ($target === null) {
+            throw new \RuntimeException('Évaluation ou inscription introuvable.');
+        }
+
+        $note = $this->db->fetchRow(
+            'SELECT id, valeur, absent FROM notes WHERE evaluation_id = ? AND inscription_id = ?',
+            [$evaluationId, $inscriptionId]
+        );
+        $currentStatus = $note === null
+            ? 'Non noté'
+            : ((int) $note['absent'] === 1 ? 'Absent' : ($note['valeur'] === null ? 'Non noté' : 'Noté'));
+        if (!in_array($newStatus, self::STATUS_TRANSITIONS[$currentStatus] ?? [], true)) {
+            throw new \RuntimeException('Cette transition de statut n’est pas autorisée.');
+        }
+        if ($newStatus === 'Noté' && ($value === null || $value < 0 || $value > (float) $target['bareme'])) {
+            throw new \RuntimeException('La note doit être comprise entre 0 et le barème de l’évaluation.');
+        }
+
+        $grade = $newStatus === 'Noté' ? $value : null;
+        $absent = $newStatus === 'Absent' ? 1 : 0;
+        $this->db->beginTransaction();
+        try {
+            if ($note === null) {
+                $this->db->runQuery(
+                    'INSERT INTO notes (evaluation_id, inscription_id, valeur, absent, saisi_par, modifie_par)
+                     VALUES (?, ?, ?, ?, ?, ?)',
+                    [$evaluationId, $inscriptionId, $grade, $absent, $actorId, $actorId]
+                );
+            } else {
+                $this->db->runQuery(
+                    'UPDATE notes SET valeur = ?, absent = ?, modifie_par = ? WHERE id = ?',
+                    [$grade, $absent, $actorId, (int) $note['id']]
+                );
+            }
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
 }
