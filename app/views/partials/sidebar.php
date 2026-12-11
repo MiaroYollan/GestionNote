@@ -23,6 +23,7 @@ $role = (string) ($user['role'] ?? '');
             <a class="nav__link <?= $page === 'classes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/prof/classes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= $role === 'admin' ? 'Classes' : 'Mes classes' ?></a>
         <?php endif; ?>
         <?php if ($role === 'admin'): ?>
+            <a class="nav__link <?= $page === 'trash' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/admin/corbeille', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Corbeille</a>
             <a class="nav__link <?= $page === 'journal' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/admin/journal', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Journal</a>
         <?php endif; ?>
     </nav>

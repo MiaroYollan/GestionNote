@@ -8,7 +8,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
+| Membre 1 (nom, prénom) |  |
 | ETU 1 (numéro étudiant du membre 1) | … |
 | Membre 2 (nom, prénom) | … |
 | ETU 2 (numéro étudiant du membre 2) | … |
@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
-- [ ] Les tests de sécurité de la partie 1 sont réussis
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
+- [x] Les tests de sécurité de la partie 1 sont réussis
 
 **Points de la partie 1 encore fragiles à corriger avant de continuer :** …
 
@@ -49,8 +49,8 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 11/12/2026 | ETU004180 |
+| Restauration d'un élément | [x] | 11/12/2026 | ETU004180 |
 | Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
 | Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
 | Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |

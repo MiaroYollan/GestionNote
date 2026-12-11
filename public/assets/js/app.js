@@ -3,6 +3,14 @@ const app = document.getElementById('app');
 document.getElementById('burger')?.addEventListener('click', () => app?.classList.toggle('menu-open'));
 document.getElementById('overlay')?.addEventListener('click', () => app?.classList.remove('menu-open'));
 
+document.querySelectorAll('form[data-confirm]').forEach(form => {
+    form.addEventListener('submit', event => {
+        if (!window.confirm(form.dataset.confirm || 'Confirmer cette action ?')) {
+            event.preventDefault();
+        }
+    });
+});
+
 // Revalidate auth and protected pages restored from the browser back-forward cache.
 window.addEventListener('pageshow', event => {
     if (event.persisted) window.location.reload();

@@ -48,6 +48,202 @@ final class AdminModel extends ActiveRecord
         );
     }
 
+    /** @return array{eleves: array<int, \flight\util\Collection|array<string, mixed>>, professeurs: array<int, \flight\util\Collection|array<string, mixed>>, matieres: array<int, \flight\util\Collection|array<string, mixed>>, evaluations: array<int, \flight\util\Collection|array<string, mixed>>} */
+    public function getTrashContents(): array
+    {
+        return [
+            'eleves' => $this->db->fetchAll(
+                'SELECT e.id, e.matricule, e.nom, e.prenom, u.email,
+                        COALESCE(e.supprime_le, u.supprime_le) AS supprime_le
+                 FROM eleves e
+                 JOIN utilisateurs u ON u.id = e.utilisateur_id
+                 WHERE e.supprime_le IS NOT NULL OR u.supprime_le IS NOT NULL
+                 ORDER BY COALESCE(e.supprime_le, u.supprime_le) DESC, e.nom, e.prenom'
+            ),
+            'matieres' => $this->db->fetchAll(
+                'SELECT m.id, m.code, m.nom, c.nom AS classe, a.libelle AS annee, m.supprime_le
+                 FROM matieres m
+                 JOIN classes c ON c.id = m.classe_id
+                 JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
+                 WHERE m.supprime_le IS NOT NULL
+                 ORDER BY m.supprime_le DESC, m.code'
+            ),
+            'professeurs' => $this->db->fetchAll(
+                'SELECT p.id, p.prenom, p.nom, u.email,
+                        COALESCE(p.supprime_le, u.supprime_le) AS supprime_le
+                 FROM professeurs p
+                 JOIN utilisateurs u ON u.id = p.utilisateur_id
+                 WHERE p.supprime_le IS NOT NULL OR u.supprime_le IS NOT NULL
+                 ORDER BY COALESCE(p.supprime_le, u.supprime_le) DESC, p.nom, p.prenom'
+            ),
+            'evaluations' => $this->db->fetchAll(
+                'SELECT ev.id, ev.titre, ev.date_evaluation, ev.supprime_le,
+                        m.nom AS matiere, c.nom AS classe
+                 FROM evaluations ev
+                 JOIN enseignements ens ON ens.id = ev.enseignement_id
+                 JOIN matieres m ON m.id = ens.matiere_id
+                 JOIN classes c ON c.id = ens.classe_id
+                 WHERE ev.supprime_le IS NOT NULL
+                 ORDER BY ev.supprime_le DESC, ev.date_evaluation DESC'
+            ),
+        ];
+    }
+
+    public function restoreTrashedItem(string $type, int $id, ?int $actorUserId = null): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $targetUserId = null;
+            if ($type === 'eleve') {
+                $row = $this->db->fetchRow(
+                    'SELECT e.utilisateur_id FROM eleves e JOIN utilisateurs u ON u.id = e.utilisateur_id
+                     WHERE e.id = ? AND (e.supprime_le IS NOT NULL OR u.supprime_le IS NOT NULL)', [$id]
+                );
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $targetUserId = (int) $row['utilisateur_id'];
+                $this->db->runQuery('UPDATE eleves SET supprime_le = NULL WHERE id = ?', [$id]);
+                $this->db->runQuery('UPDATE utilisateurs SET supprime_le = NULL, actif = 1 WHERE id = ?', [$targetUserId]);
+            } elseif ($type === 'professeur') {
+                $row = $this->db->fetchRow(
+                    'SELECT p.utilisateur_id FROM professeurs p JOIN utilisateurs u ON u.id = p.utilisateur_id
+                     WHERE p.id = ? AND (p.supprime_le IS NOT NULL OR u.supprime_le IS NOT NULL)', [$id]
+                );
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $targetUserId = (int) $row['utilisateur_id'];
+                $this->db->runQuery('UPDATE professeurs SET supprime_le = NULL WHERE id = ?', [$id]);
+                $this->db->runQuery('UPDATE utilisateurs SET supprime_le = NULL, actif = 1 WHERE id = ?', [$targetUserId]);
+            } elseif ($type === 'matiere') {
+                $restored = $this->db->runQuery(
+                    'UPDATE matieres SET supprime_le = NULL WHERE id = ? AND supprime_le IS NOT NULL', [$id]
+                )->rowCount() === 1;
+                if (!$restored) {
+                    $this->db->rollBack();
+                    return false;
+                }
+            } elseif ($type === 'evaluation') {
+                $row = $this->db->fetchRow(
+                    'SELECT ev.id FROM evaluations ev JOIN enseignements ens ON ens.id = ev.enseignement_id
+                     JOIN matieres m ON m.id = ens.matiere_id JOIN professeurs p ON p.id = ens.professeur_id
+                     JOIN utilisateurs u ON u.id = p.utilisateur_id
+                     WHERE ev.id = ? AND ev.supprime_le IS NOT NULL
+                       AND m.supprime_le IS NULL AND p.supprime_le IS NULL AND u.supprime_le IS NULL AND u.actif = 1', [$id]
+                );
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $this->db->runQuery('UPDATE evaluations SET supprime_le = NULL WHERE id = ?', [$id]);
+            } else {
+                $this->db->rollBack();
+                throw new \InvalidArgumentException('Type d’élément invalide.');
+            }
+
+            (new AuditLogModel($this->db))->record('RESTORE', $actorUserId, $targetUserId, $type, $id);
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function permanentlyDeleteTrashedItem(string $type, int $id, ?int $actorUserId = null): bool
+    {
+        $this->db->beginTransaction();
+        try {
+            $targetUserId = null;
+            if ($type === 'eleve') {
+                $row = $this->db->fetchRow(
+                    'SELECT e.utilisateur_id FROM eleves e JOIN utilisateurs u ON u.id = e.utilisateur_id
+                     WHERE e.id = ? AND (e.supprime_le IS NOT NULL OR u.supprime_le IS NOT NULL)', [$id]
+                );
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $targetUserId = (int) $row['utilisateur_id'];
+                $enrollments = $this->db->fetchRow('SELECT COUNT(*) AS total FROM inscriptions WHERE eleve_id = ?', [$id]);
+                if ((int) ($enrollments['total'] ?? 0) > 0) {
+                    throw new \RuntimeException('Suppression impossible : cet élève possède un historique d’inscriptions et de notes à préserver.');
+                }
+                $this->assertUserHasNoGradeReferences($targetUserId);
+                (new AuditLogModel($this->db))->record('PERMANENT_DELETE', $actorUserId, $targetUserId, $type, $id);
+                $this->db->runQuery('DELETE FROM eleves WHERE id = ?', [$id]);
+                $this->db->runQuery('DELETE FROM utilisateurs WHERE id = ?', [$targetUserId]);
+            } elseif ($type === 'professeur') {
+                $row = $this->db->fetchRow(
+                    'SELECT p.utilisateur_id FROM professeurs p JOIN utilisateurs u ON u.id = p.utilisateur_id
+                     WHERE p.id = ? AND (p.supprime_le IS NOT NULL OR u.supprime_le IS NOT NULL)', [$id]
+                );
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $targetUserId = (int) $row['utilisateur_id'];
+                $teachings = $this->db->fetchRow('SELECT COUNT(*) AS total FROM enseignements WHERE professeur_id = ?', [$id]);
+                if ((int) ($teachings['total'] ?? 0) > 0) {
+                    throw new \RuntimeException('Suppression impossible : ce professeur est lié à des enseignements.');
+                }
+                $this->assertUserHasNoGradeReferences($targetUserId);
+                (new AuditLogModel($this->db))->record('PERMANENT_DELETE', $actorUserId, $targetUserId, $type, $id);
+                $this->db->runQuery('DELETE FROM professeurs WHERE id = ?', [$id]);
+                $this->db->runQuery('DELETE FROM utilisateurs WHERE id = ?', [$targetUserId]);
+            } elseif ($type === 'matiere') {
+                $row = $this->db->fetchRow('SELECT id FROM matieres WHERE id = ? AND supprime_le IS NOT NULL', [$id]);
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                $teachings = $this->db->fetchRow('SELECT COUNT(*) AS total FROM enseignements WHERE matiere_id = ?', [$id]);
+                if ((int) ($teachings['total'] ?? 0) > 0) {
+                    throw new \RuntimeException('Suppression impossible : cette matière est liée à des enseignements.');
+                }
+                (new AuditLogModel($this->db))->record('PERMANENT_DELETE', $actorUserId, null, $type, $id);
+                $this->db->runQuery('DELETE FROM matieres WHERE id = ?', [$id]);
+            } elseif ($type === 'evaluation') {
+                $row = $this->db->fetchRow('SELECT id FROM evaluations WHERE id = ? AND supprime_le IS NOT NULL', [$id]);
+                if ($row === null) {
+                    $this->db->rollBack();
+                    return false;
+                }
+                (new AuditLogModel($this->db))->record('PERMANENT_DELETE', $actorUserId, null, $type, $id);
+                // Notes et historique associés sont supprimés par les contraintes ON DELETE CASCADE.
+                $this->db->runQuery('DELETE FROM evaluations WHERE id = ?', [$id]);
+            } else {
+                $this->db->rollBack();
+                throw new \InvalidArgumentException('Type d’élément invalide.');
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function assertUserHasNoGradeReferences(int $userId): void
+    {
+        $references = $this->db->fetchRow(
+            'SELECT (SELECT COUNT(*) FROM notes WHERE saisi_par = ? OR modifie_par = ?) +
+                    (SELECT COUNT(*) FROM historique_notes WHERE modifie_par = ?) AS total',
+            [$userId, $userId, $userId]
+        );
+        if ((int) ($references['total'] ?? 0) > 0) {
+            throw new \RuntimeException('Suppression impossible : ce compte est référencé dans l’historique des notes.');
+        }
+    }
+
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
     public function getEleves(string $verification = 'all'): array
     {

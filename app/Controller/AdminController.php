@@ -55,6 +55,90 @@ final class AdminController
         ]);
     }
 
+    public function trash(): void
+    {
+        $base = rtrim((string) $this->app->request()->base, '/');
+        $contents = (new AdminModel($this->db))->getTrashContents();
+        $content = $this->app->view()->fetch('admin/trash', [
+            'eleves' => $contents['eleves'],
+            'matieres' => $contents['matieres'],
+            'professeurs' => $contents['professeurs'],
+            'evaluations' => $contents['evaluations'],
+            'base' => $base,
+            'csrf' => $this->csrf(),
+            'notice' => $this->noticeFromQuery(),
+        ]);
+        $user = $this->session->get('user');
+        $this->app->render('layout', [
+            'title' => 'Corbeille',
+            'page' => 'trash',
+            'user' => is_array($user) ? $user : [],
+            'content' => $content,
+            'csrf' => $this->csrf(),
+            'base' => $base,
+        ]);
+    }
+
+    public function restoreTrashItem(): void
+    {
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf((string) ($data->csrf ?? ''))) {
+            $this->redirectTrashNotice('error', 'Session expirée. Rechargez la page puis réessayez.');
+            return;
+        }
+
+        $type = (string) ($data->type ?? '');
+        $id = filter_var($data->id ?? null, FILTER_VALIDATE_INT);
+        if (!in_array($type, ['eleve', 'professeur', 'matiere', 'evaluation'], true) || !is_int($id) || $id < 1) {
+            $this->redirectTrashNotice('error', 'Élément à restaurer invalide.');
+            return;
+        }
+
+        try {
+            $restored = (new AdminModel($this->db))->restoreTrashedItem($type, $id, $this->actorUserId());
+        } catch (\RuntimeException $error) {
+            $this->redirectTrashNotice('error', $error->getMessage());
+            return;
+        } catch (\Throwable $error) {
+            $this->redirectTrashNotice('error', 'La restauration a échoué. Réessayez plus tard.');
+            return;
+        }
+        $this->redirectTrashNotice(
+            $restored ? 'success' : 'error',
+            $restored ? 'Élément restauré.' : 'Cet élément n’est plus dans la corbeille ou ses dépendances sont encore archivées.'
+        );
+    }
+
+    public function permanentlyDeleteTrashItem(): void
+    {
+        $data = $this->app->request()->data;
+        if (!$this->validCsrf((string) ($data->csrf ?? ''))) {
+            $this->redirectTrashNotice('error', 'Session expirée. Rechargez la page puis réessayez.');
+            return;
+        }
+
+        $type = (string) ($data->type ?? '');
+        $id = filter_var($data->id ?? null, FILTER_VALIDATE_INT);
+        if (!in_array($type, ['eleve', 'professeur', 'matiere', 'evaluation'], true) || !is_int($id) || $id < 1) {
+            $this->redirectTrashNotice('error', 'Élément à supprimer invalide.');
+            return;
+        }
+
+        try {
+            $deleted = (new AdminModel($this->db))->permanentlyDeleteTrashedItem($type, $id, $this->actorUserId());
+        } catch (\RuntimeException $error) {
+            $this->redirectTrashNotice('error', $error->getMessage());
+            return;
+        } catch (\Throwable $error) {
+            $this->redirectTrashNotice('error', 'La suppression définitive a échoué. Réessayez plus tard.');
+            return;
+        }
+        $this->redirectTrashNotice(
+            $deleted ? 'success' : 'error',
+            $deleted ? 'Élément supprimé définitivement.' : 'Cet élément n’est plus dans la corbeille.'
+        );
+    }
+
     public function saveClasse(?string $id = null): void
     {
         $data = $this->app->request()->data;
@@ -166,6 +250,11 @@ final class AdminController
     private function finish(string $type, string $message): void
     {
         $this->app->redirect(rtrim($this->app->request()->base, '/') . '/admin/gestion?' . http_build_query([$type => $message]));
+    }
+
+    private function redirectTrashNotice(string $type, string $message): void
+    {
+        $this->app->redirect(rtrim($this->app->request()->base, '/') . '/admin/corbeille?' . http_build_query([$type => $message]));
     }
 
     /** @return array{type: string, message: string}|null */
