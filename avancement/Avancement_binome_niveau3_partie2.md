@@ -51,8 +51,8 @@
 |---|---|---|---|
 | Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 11/12/2026 | ETU004180 |
 | Restauration d'un élément | [x] | 11/12/2026 | ETU004180 |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 11/12/2026 | ETU004180 |
+| Restauration et suppression définitive écrites dans le journal | [x] | 11/12/2026 | ETU004180 |
 | Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
