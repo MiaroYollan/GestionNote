@@ -18,10 +18,12 @@ use App\Controller\ErrorController;
 use App\Controller\EleveController;
 use App\Controller\HomeController;
 use App\Controller\PostController;
+use App\Controller\PreferenceController;
 use App\Controller\NoteController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\EleveMiddleware;
+use App\Middleware\LanguageMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\StaffMiddleware;
 use App\Utils\DatabaseFactory;
@@ -58,6 +60,8 @@ $router->group('', function (Router $router) use ($config, $app) {
     $router->group('', function (Router $router) {
 
         $router->post('/logout',   [AuthController::class, 'logout']);
+        $router->get('/preferences', [PreferenceController::class, 'index']);
+        $router->post('/preferences', [PreferenceController::class, 'update']);
         $router->get('/dashboard', [DashboardController::class, 'index']);
         $router->get('/notes', [NoteController::class, 'index']);
 
@@ -117,7 +121,7 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->post('/eleves/@id:[0-9]+', [AdminController::class, 'updateEleve']);
         }, [AdminMiddleware::class]);
 
-    }, [AuthMiddleware::class]);
+    }, [AuthMiddleware::class, LanguageMiddleware::class]);
 
     // ------------------------------------------------------------
     // 3. DÉMO POSTS (seulement si la base est activée)

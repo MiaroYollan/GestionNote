@@ -6,16 +6,18 @@
  * @var string|null $title
  * @var string $base
  * @var string $csp_nonce
+ * @var string $language
+ * @var callable(string): string $t
  */
 $base = isset($base) ? rtrim($base, '/') : '';
 $page = $page ?? '';
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars($language, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($title ?? 'Tableau de bord', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> | Mes notes</title>
+    <title><?= htmlspecialchars($t($title ?? 'Tableau de bord'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> | Mes notes</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

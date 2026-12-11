@@ -7,15 +7,16 @@
  * @var array<string, string> $filters
  * @var string $base
  * @var \flight\util\Collection|null $generale
+ * @var callable(string): string $t
  */
 ?>
 
 <section class="panel">
     <div class="panel__head">
         <div>
-            <h2>Mon tableau de bord</h2>
+            <h2><?= htmlspecialchars($t('Mon tableau de bord'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
             <p class="muted">
-                Connecté en tant que
+                <?= htmlspecialchars($t('Connecté en tant que'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                 <strong><?= htmlspecialchars((string) ($user['email'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
             </p>
         </div>
@@ -23,37 +24,37 @@
 
     <?php if (!empty($generale)): ?>
         <p class="panel__avg">
-            Classe actuelle : <strong><?= htmlspecialchars((string) $generale['classe'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
+            <?= htmlspecialchars($t('Classe actuelle :'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> <strong><?= htmlspecialchars((string) $generale['classe'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
             ·
-            Moyenne générale :
+            <?= htmlspecialchars($t('Moyenne générale :'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
             <strong><?= htmlspecialchars((string) $generale['moyenne_generale'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>/20</strong>
-            · Rang : <?= htmlspecialchars((string) $generale['rang'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+            · <?= htmlspecialchars($t('Rang :'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> <?= htmlspecialchars((string) $generale['rang'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
         </p>
     <?php else: ?>
         <div class="empty">
-            <p>Aucune note n'a encore été publiée.</p>
+            <p><?= htmlspecialchars($t('Aucune note n\'a encore été publiée.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
         </div>
     <?php endif; ?>
 
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
         <label class="list-filters__field">
-            <span>Matière</span>
+            <span><?= htmlspecialchars($t('Matière'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
             <select name="matiere" data-filter-key="matiere">
-                <option value="">Toutes</option>
+                <option value=""><?= htmlspecialchars($t('Toutes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                 <?php foreach ($filterOptions['matiere'] as $matiere): ?>
                     <option value="<?= htmlspecialchars($matiere, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?= $filters['matiere'] === $matiere ? 'selected' : '' ?>><?= htmlspecialchars($matiere, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <button class="btn" type="submit">Filtrer</button>
-        <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
+        <button class="btn" type="submit"><?= htmlspecialchars($t('Filtrer'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></button>
+        <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Réinitialiser'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
     </form>
 
     <?php if (!empty($moyennes)): ?>
         <div class="table-wrap">
             <table class="table" id="table-notes">
                 <thead>
-                    <tr><th>Matière</th><th class="num">Moyenne</th></tr>
+                    <tr><th><?= htmlspecialchars($t('Matière'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th><th class="num"><?= htmlspecialchars($t('Moyenne'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th></tr>
                 </thead>
                 <tbody>
                     <?php foreach ($moyennes as $moyenne): ?>
@@ -75,11 +76,11 @@
         </div>
     <?php elseif ($totalMoyennes === 0): ?>
         <div class="empty">
-            <p>Aucune moyenne par matière n'est disponible.</p>
+            <p><?= htmlspecialchars($t('Aucune moyenne par matière n\'est disponible.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
         </div>
     <?php endif; ?>
 
     <div class="panel__head">
-        <a class="link" href="/mes-notes">Voir le détail de mes notes</a>
+        <a class="link" href="/mes-notes"><?= htmlspecialchars($t('Voir le détail de mes notes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
     </div>
 </section>

@@ -6,40 +6,41 @@
  * @var array<string, array<int, string>> $filterOptions
  * @var array<string, string> $filters
  * @var string $base
+ * @var callable(string): string $t
  */
 ?>
 
 <section class="panel">
     <div class="panel__head">
-        <h2>Mes notes</h2>
-        <span class="muted"><?= count($notes) ?> / <?= $totalNotes ?> matière/évaluation<?= $totalNotes > 1 ? 's' : '' ?></span>
+        <h2><?= htmlspecialchars($t('Mes notes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
+        <span class="muted"><?= count($notes) ?> / <?= $totalNotes ?> <?= htmlspecialchars($t($totalNotes > 1 ? 'matières/évaluations' : 'matière/évaluation'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
     </div>
 
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/mes-notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
         <?php foreach (['classe' => 'Classe', 'matiere' => 'Matière', 'evaluation' => 'Évaluation', 'statut' => 'Statut'] as $key => $label): ?>
             <label class="list-filters__field">
-                <span><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                <span><?= htmlspecialchars($t($label), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                 <select name="<?= htmlspecialchars($key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-filter-key="<?= htmlspecialchars($key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                    <option value="">Toutes</option>
+                    <option value=""><?= htmlspecialchars($t('Toutes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                     <?php foreach ($filterOptions[$key] as $option): ?>
                         <option value="<?= htmlspecialchars($option, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?= $filters[$key] === $option ? 'selected' : '' ?>><?= htmlspecialchars($option, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
         <?php endforeach; ?>
-        <button class="btn" type="submit">Filtrer</button>
-        <a class="link" href="<?= htmlspecialchars($base . '/mes-notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
+        <button class="btn" type="submit"><?= htmlspecialchars($t('Filtrer'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></button>
+        <a class="link" href="<?= htmlspecialchars($base . '/mes-notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Réinitialiser'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
         <span class="list-filters__count muted" data-filter-count aria-live="polite"></span>
-        <p class="list-filters__empty muted" data-filter-empty hidden>Aucun résultat pour ces filtres.</p>
+        <p class="list-filters__empty muted" data-filter-empty hidden><?= htmlspecialchars($t('Aucun résultat pour ces filtres.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
     </form>
 
     <?php if (empty($notes)): ?>
         <div class="empty">
             <?php if ($totalNotes === 0): ?>
-                <p>Aucune matière ou évaluation n’est associée à vos classes.</p>
-                <span>Les matières et évaluations apparaîtront ici dès leur création.</span>
+                <p><?= htmlspecialchars($t('Aucune matière ou évaluation n’est associée à vos classes.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+                <span><?= htmlspecialchars($t('Les matières et évaluations apparaîtront ici dès leur création.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
             <?php else: ?>
-                <p>Aucune note ne correspond à ces filtres.</p>
+                <p><?= htmlspecialchars($t('Aucune note ne correspond à ces filtres.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
             <?php endif; ?>
         </div>
     <?php else: ?>
@@ -47,12 +48,12 @@
             <table class="table" id="table-notes">
                 <thead>
                     <tr>
-                        <th>Classe</th>
-                        <th>Matière</th>
-                        <th>Évaluation</th>
-                        <th>Date</th>
-                        <th class="num">Note</th>
-                        <th class="num">Note brute</th>
+                        <th><?= htmlspecialchars($t('Classe'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th>
+                        <th><?= htmlspecialchars($t('Matière'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th>
+                        <th><?= htmlspecialchars($t('Évaluation'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th>
+                        <th><?= htmlspecialchars($t('Date'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th>
+                        <th class="num"><?= htmlspecialchars($t('Note'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th>
+                        <th class="num"><?= htmlspecialchars($t('Note brute'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,9 +77,9 @@
                             <td class="mono muted"><?= $timestamp === false ? '' : htmlspecialchars(date('d/m/Y', $timestamp), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                             <td class="num">
                                 <?php if ($absent): ?>
-                                    <span class="tag">Absent</span>
+                                    <span class="tag"><?= htmlspecialchars($t('Absent'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                                 <?php elseif ($noteSur20 === null): ?>
-                                    <span class="muted">Non noté</span>
+                                    <span class="muted"><?= htmlspecialchars($t('Non noté'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                                 <?php else: ?>
                                     <div class="grade grade--<?= $niveau ?>">
                                         <span class="grade__value mono"><?= number_format((float) $noteSur20, 2) ?>/20</span>
@@ -98,4 +99,4 @@
 
 <?php include __DIR__ . '/../partials/note_history.php'; ?>
 
-<a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour au tableau de bord</a>
+<a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Retour au tableau de bord'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
