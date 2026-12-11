@@ -53,15 +53,15 @@
 | Restauration d'un élément | [x] | 11/12/2026 | ETU004180 |
 | Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 11/12/2026 | ETU004180 |
 | Restauration et suppression définitive écrites dans le journal | [x] | 11/12/2026 | ETU004180 |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 11/12/2026 | ETU004180 |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+La restauration porte uniquement sur l’élément choisi : elle ne restaure pas automatiquement ses éléments liés. Les inscriptions d’un élève restent conservées. Une évaluation ne peut être restaurée que si sa matière et son professeur sont actifs ; il faut donc restaurer ces éléments d’abord. Cette règle évite de réactiver des données dans un contexte incomplet et préserve l’historique scolaire.
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+Non. La corbeille n’est pas vidée automatiquement : une purge après délai pourrait effacer des données scolaires ou des traces d’audit utiles. La suppression définitive reste une action manuelle de l’administrateur, avec confirmation et vérification des dépendances.
 
 ---
 
