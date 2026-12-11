@@ -7,15 +7,21 @@ namespace App\Controller;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
+use flight\util\Collection;
+use App\Utils\Config;
 
 final class AuthController
 {
     private const MAX_TENTATIVES = 5;
+    private const RESET_REQUEST_WINDOW_SECONDS = 900;
+    private const MAX_RESET_REQUESTS_PER_WINDOW = 3;
+    private const RESET_TOKEN_TTL_SECONDS = 60;
 
     public function __construct(
         private Engine $app,
         private SimplePdo $db,
         private Session $session,
+        private Config $config,
     ) {
     }
     // ---------- Connexion ----------
@@ -33,6 +39,183 @@ final class AuthController
             'error' => is_string($flash['error'] ?? null) ? $flash['error'] : null,
             'old' => ['email' => is_string($flash['email'] ?? null) ? $flash['email'] : ''],
         ]);
+    }
+
+    public function showPasswordResetRequest(): void
+    {
+        $this->preventAuthPageCaching();
+        if (is_array($this->session->get('user'))) {
+            $this->app->redirect('/dashboard');
+            return;
+        }
+
+        $flash = $this->consumeFlash('auth_reset_request_flash');
+        $this->app->render('auth/passwordResetRequest', [
+            'csrf' => $this->csrf(),
+            'error' => is_string($flash['error'] ?? null) ? $flash['error'] : null,
+            'message' => is_string($flash['message'] ?? null) ? $flash['message'] : null,
+            'resetLink' => is_string($flash['resetLink'] ?? null) ? $flash['resetLink'] : null,
+            'old' => ['email' => is_string($flash['email'] ?? null) ? $flash['email'] : ''],
+        ]);
+    }
+
+    public function submitPasswordResetRequest(): void
+    {
+        $this->preventAuthPageCaching();
+        $data = $this->app->request()->data;
+        $email = strtolower(trim((string) ($data->email ?? '')));
+
+        if (!$this->checkCsrf((string) ($data->csrf ?? ''))) {
+            $this->session->set('auth_reset_request_flash', [
+                'error' => 'Session expirée, veuillez réessayer.',
+                'email' => $email,
+            ]);
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->session->set('auth_reset_request_flash', [
+                'error' => 'Adresse e-mail invalide.',
+                'email' => $email,
+            ]);
+        } else {
+            $resetLink = null;
+            $message = $this->config->env() === 'development'
+                ? 'Si cette adresse est associée à un compte, utilisez le lien de démonstration ci-dessous.'
+                : 'Le service d’envoi des e-mails n’est pas configuré.';
+            $now = time();
+            $lastRequest = $this->session->get('auth_reset_last_request_at');
+            $sessionLimited = is_int($lastRequest) && $lastRequest > $now - self::RESET_REQUEST_WINDOW_SECONDS;
+            $this->session->set('auth_reset_last_request_at', $now);
+
+            if (!$sessionLimited && $this->config->env() === 'development') {
+                $user = $this->db->fetchRow(
+                    'SELECT id FROM utilisateurs WHERE email = ? AND actif = 1 AND supprime_le IS NULL',
+                    [$email]
+                );
+
+                if ($user !== null) {
+                    $recentRequests = $this->db->fetchRow(
+                        'SELECT COUNT(*) AS total FROM jetons_reinitialisation
+                         WHERE utilisateur_id = ? AND cree_le >= ?',
+                        [(int) $user['id'], gmdate('Y-m-d H:i:s', $now - self::RESET_REQUEST_WINDOW_SECONDS)]
+                    );
+
+                    if ((int) ($recentRequests['total'] ?? 0) < self::MAX_RESET_REQUESTS_PER_WINDOW) {
+                        $token = bin2hex(random_bytes(32));
+                        $tokenHash = hash('sha256', $token);
+                        try {
+                            $this->db->beginTransaction();
+                            $this->db->runQuery(
+                                'UPDATE jetons_reinitialisation SET utilise = 1
+                                 WHERE utilisateur_id = ? AND utilise = 0',
+                                [(int) $user['id']]
+                            );
+                            $this->db->runQuery(
+                                'INSERT INTO jetons_reinitialisation (utilisateur_id, jeton_hash, expire_le)
+                                 VALUES (?, ?, ?)',
+                                [(int) $user['id'], $tokenHash, gmdate('Y-m-d H:i:s', $now + self::RESET_TOKEN_TTL_SECONDS)]
+                            );
+                            $this->db->commit();
+                            $resetLink = $this->config->baseUrl() . 'reinitialiser-mot-de-passe/' . $token;
+                        } catch (\Throwable $exception) {
+                            if ($this->db->inTransaction()) {
+                                $this->db->rollBack();
+                            }
+                            $message = 'Impossible de créer le lien de démonstration. Réessayez plus tard.';
+                        }
+                    }
+                }
+            }
+
+            $this->session->set('auth_reset_request_flash', [
+                'message' => $message,
+                'email' => $email,
+                'resetLink' => $resetLink,
+            ]);
+        }
+
+        $this->app->redirect('/mot-de-passe-oublie');
+    }
+
+    /** @param string|int $token */
+    public function showPasswordReset($token): void
+    {
+        $this->preventAuthPageCaching();
+        $token = (string) $token;
+        $flash = $this->consumeFlash('auth_password_reset_flash');
+        $validToken = $this->findUsableResetToken($token) !== null;
+
+        $this->app->render('auth/passwordReset', [
+            'csrf' => $this->csrf(),
+            'token' => $token,
+            'validToken' => $validToken,
+            'error' => is_string($flash['error'] ?? null)
+                ? $flash['error']
+                : ($validToken ? null : 'Ce lien est invalide, expiré ou a déjà été utilisé.'),
+        ]);
+    }
+
+    public function resetPassword(): void
+    {
+        $this->preventAuthPageCaching();
+        $data = $this->app->request()->data;
+        $token = (string) ($data->token ?? '');
+        $password = (string) ($data->password ?? '');
+        $confirmation = (string) ($data->password_confirm ?? '');
+
+        if (!$this->checkCsrf((string) ($data->csrf ?? ''))) {
+            $this->session->set('auth_password_reset_flash', ['error' => 'Session expirée, veuillez réessayer.']);
+            $this->app->redirect($this->resetRedirect($token));
+            return;
+        }
+        if (strlen($password) < 8) {
+            $this->session->set('auth_password_reset_flash', ['error' => 'Le mot de passe doit contenir au moins 8 caractères.']);
+            $this->app->redirect($this->resetRedirect($token));
+            return;
+        }
+        if ($password !== $confirmation) {
+            $this->session->set('auth_password_reset_flash', ['error' => 'Les mots de passe ne correspondent pas.']);
+            $this->app->redirect($this->resetRedirect($token));
+            return;
+        }
+
+        $tokenRow = $this->findUsableResetToken($token);
+        if ($tokenRow === null) {
+            $this->session->set('auth_password_reset_flash', ['error' => 'Ce lien est invalide, expiré ou a déjà été utilisé.']);
+            $this->app->redirect($this->resetRedirect($token));
+            return;
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $claimed = $this->db->runQuery(
+                'UPDATE jetons_reinitialisation SET utilise = 1
+                 WHERE id = ? AND utilise = 0 AND expire_le > ?',
+                [(int) $tokenRow['id'], gmdate('Y-m-d H:i:s')]
+            );
+            if ($claimed->rowCount() !== 1) {
+                $this->db->rollBack();
+                $this->session->set('auth_password_reset_flash', ['error' => 'Ce lien est invalide, expiré ou a déjà été utilisé.']);
+                $this->app->redirect($this->resetRedirect($token));
+                return;
+            }
+
+            $updated = $this->db->runQuery(
+                'UPDATE utilisateurs SET mot_de_passe_hash = ?, modifie_le = ? WHERE id = ? AND supprime_le IS NULL',
+                [password_hash($password, PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), (int) $tokenRow['utilisateur_id']]
+            );
+            if ($updated->rowCount() !== 1) {
+                throw new \RuntimeException('The password reset account no longer exists.');
+            }
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->session->set('auth_password_reset_flash', ['error' => 'Une erreur est survenue, veuillez réessayer.']);
+            $this->app->redirect($this->resetRedirect($token));
+            return;
+        }
+
+        $this->app->redirect('/login');
     }
 
     public function login(): void
@@ -238,6 +421,28 @@ final class AuthController
     {
         $storedToken = $this->session->get('csrf');
         return is_string($storedToken) && hash_equals($storedToken, $token);
+    }
+
+    private function findUsableResetToken(string $token): ?Collection
+    {
+        if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
+            return null;
+        }
+
+        return $this->db->fetchRow(
+            'SELECT t.id, t.utilisateur_id FROM jetons_reinitialisation t
+             JOIN utilisateurs u ON u.id = t.utilisateur_id
+             WHERE t.jeton_hash = ? AND t.utilise = 0 AND t.expire_le > ?
+               AND u.actif = 1 AND u.supprime_le IS NULL',
+            [hash('sha256', $token), gmdate('Y-m-d H:i:s')]
+        );
+    }
+
+    private function resetRedirect(string $token): string
+    {
+        return preg_match('/^[a-f0-9]{64}$/', $token) === 1
+            ? '/reinitialiser-mot-de-passe/' . $token
+            : '/mot-de-passe-oublie';
     }
 
     private function displayName(int $userId, string $email): string

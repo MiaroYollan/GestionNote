@@ -37,6 +37,9 @@ class RouteAuthorizationTest extends TestCase
             '/',
             '/login',
             '/register',
+            '/mot-de-passe-oublie',
+            '/reinitialiser-mot-de-passe/@token:[a-f0-9]{64}',
+            '/reinitialiser-mot-de-passe',
             '/favicon.ico',
             '/posts',
             '/posts/@id:[0-9]+',
@@ -123,7 +126,11 @@ class RouteAuthorizationTest extends TestCase
     {
         $routes = $this->registeredRoutes();
 
-        foreach (['/login' => ['GET', 'POST'], '/register' => ['GET', 'POST']] as $path => $methods) {
+        foreach ([
+            '/login' => ['GET', 'POST'],
+            '/register' => ['GET', 'POST'],
+            '/mot-de-passe-oublie' => ['GET', 'POST'],
+        ] as $path => $methods) {
             $matchingRoutes = array_values(array_filter(
                 $routes,
                 static function ($route) use ($path): bool {
@@ -142,5 +149,22 @@ class RouteAuthorizationTest extends TestCase
             sort($methods);
             self::assertSame($methods, $registeredMethods);
         }
+    }
+
+    public function testPasswordResetRoutesArePublic(): void
+    {
+        $expected = [
+            '/reinitialiser-mot-de-passe/@token:[a-f0-9]{64}' => 'GET',
+            '/reinitialiser-mot-de-passe' => 'POST',
+        ];
+        foreach ($this->registeredRoutes() as $route) {
+            if (!isset($expected[$route->pattern])) {
+                continue;
+            }
+            self::assertSame($expected[$route->pattern], $route->methods[0]);
+            self::assertSame([SecurityHeadersMiddleware::class], $route->middleware);
+            unset($expected[$route->pattern]);
+        }
+        self::assertSame([], $expected, 'All password reset routes must be registered publicly.');
     }
 }

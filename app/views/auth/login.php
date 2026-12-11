@@ -49,6 +49,8 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
                     <input id="password" type="password" name="password" autocomplete="current-password" required>
                 </div>
 
+                <p class="auth-switch"><a class="auth-link" href="<?= $escape($base_url . 'mot-de-passe-oublie') ?>">Mot de passe oublié ?</a></p>
+
                 <button class="btn auth-submit" type="submit">Se connecter</button>
             </form>
 
