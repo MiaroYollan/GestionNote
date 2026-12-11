@@ -143,9 +143,9 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 ## Étape 6 : Jalon de la partie 1
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
 **Adresse du dernier commit : …**
 
@@ -159,11 +159,6 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 |---|---|---|---|---|
 | Creation du jeton ainsi que son expiration | copilot | comment creer le jeton et l'integrer avec le mot de passe oublie | demande de reinitialisation et on ne change pas directement le mdp mais on attend quelque minute et ca ne marche pas | Lien de démonstration affiché directement sur la page durée de validité 1 min |
 | Journal des actions sensibles | Copilot |enregistrer les événements sensibles et permettre leur consultation par l'administrateur | Relecture des fichiers ; tests | Table/trigger et écran admin |
-| … | … | … | … | … |
-| … | … | … | … | … |
-| … | … | … | … | … |
-| … | … | … | … | … |
-| … | … | … | … | … |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -177,7 +172,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | 2h30 | Mot de passe oublie; Vérification de l'adresse e-mail; Journal des actions sensibles; Historique des changements de statut des commandes; Tests de sécurité de la partie 1 |  | changement de statut |
 
 ---
 
