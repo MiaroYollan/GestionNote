@@ -4,6 +4,7 @@
  * @var int $totalNotes
  * @var int $page
  * @var int $totalPages
+ * @var int $lowAverageCount
  * @var string $base
  * @var array{classe: array<int, \flight\util\Collection|array<string, mixed>>} $filterOptions
  * @var array<string, string> $filters
@@ -21,6 +22,8 @@ $niveau = function ($moyenne): string {
 };
 ?>
 
+<?php include __DIR__ . '/../partials/dashboard_alert.php'; ?>
+
 <section class="panel">
     <div class="panel__head">
         <h2><?= htmlspecialchars($t('Moyennes des élèves'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
@@ -28,12 +31,21 @@ $niveau = function ($moyenne): string {
         <a class="btn" href="<?= htmlspecialchars($base . '/admin/gestion', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Gérer classes, matières et élèves'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
     </div>
 
+<<<<<<< HEAD
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
         <label class="list-filters__field"><span><?= htmlspecialchars($t('Recherche'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="<?= htmlspecialchars($t('Élève, matricule ou classe'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-debounce></label>
         <label class="list-filters__field">
             <span><?= htmlspecialchars($t('Classe'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
             <select name="classe" data-filter-key="classe">
                 <option value=""><?= htmlspecialchars($t('Toutes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
+=======
+    <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+        <label class="list-filters__field"><span>Recherche</span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="Élève, matricule ou classe" data-debounce></label>
+        <label class="list-filters__field">
+            <span>Classe</span>
+            <select name="classe">
+                <option value="">Toutes</option>
+>>>>>>> alerte
                 <?php foreach ($filterOptions['classe'] as $classe): ?>
                     <option value="<?= (int) $classe['id'] ?>" <?= $filters['classe'] === (string) $classe['id'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $classe['libelle'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                 <?php endforeach; ?>
@@ -42,15 +54,27 @@ $niveau = function ($moyenne): string {
         <label class="list-filters__field"><span><?= htmlspecialchars($t('Trier par'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><select name="tri">
             <?php foreach (['eleve' => 'Élève', 'matricule' => 'Matricule', 'classe' => 'Classe', 'moyenne' => 'Moyenne'] as $key => $label): ?><option value="<?= $key ?>" <?= $sort === $key ? 'selected' : '' ?>><?= htmlspecialchars($t($label), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php endforeach; ?>
         </select></label>
+<<<<<<< HEAD
         <label class="list-filters__field"><span><?= htmlspecialchars($t('Ordre'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>><?= htmlspecialchars($t('Croissant (A à Z / plus petit au plus grand)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>><?= htmlspecialchars($t('Décroissant (Z à A / plus grand au plus petit)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option></select></label>
         <button class="btn" type="submit"><?= htmlspecialchars($t('Filtrer'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></button>
         <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Réinitialiser'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+=======
+        <label class="list-filters__field"><span>Ordre</span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>>Croissant (A à Z / plus petit au plus grand)</option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>>Décroissant (Z à A / plus grand au plus petit)</option></select></label>
+        <button class="btn" type="submit">Appliquer les filtres</button>
+        <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
+>>>>>>> alerte
     </form>
 
     <?php if (empty($notes)): ?>
         <div class="empty">
+<<<<<<< HEAD
             <?php if ($filters['classe'] !== ''): ?>
                 <p><?= htmlspecialchars($t('Aucun élève ne correspond à cette classe.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+=======
+            <?php if ($filters['classe'] !== '' || $query !== ''): ?>
+                <p>Aucun élève ne correspond à ces filtres.</p>
+                <span>Modifiez ou réinitialisez votre recherche.</span>
+>>>>>>> alerte
             <?php else: ?>
                 <p><?= htmlspecialchars($t('Aucune note pour le moment.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                 <span><?= htmlspecialchars($t('Les notes apparaîtront ici dès qu’elles seront saisies.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
@@ -92,24 +116,43 @@ $niveau = function ($moyenne): string {
                 </tbody>
             </table>
         </div>
-        <?php if ($totalPages > 1): ?>
-            <?php
-                $previousParams = ['page' => $page - 1, 'tri' => $sort, 'ordre' => $direction, 'q' => $query];
-                $nextParams = ['page' => $page + 1, 'tri' => $sort, 'ordre' => $direction, 'q' => $query];
-                if ($filters['classe'] !== '') {
-                    $previousParams['classe'] = $filters['classe'];
-                    $nextParams['classe'] = $filters['classe'];
-                }
-            ?>
-            <nav class="pagination" aria-label="Pagination des moyennes">
+        <?php
+            $paginationParams = [
+                'tri' => $sort,
+                'ordre' => $direction,
+                'q' => $query,
+                'classe' => $filters['classe'],
+            ];
+            $paginationParams = array_filter($paginationParams, static function (string $value): bool {
+                return $value !== '';
+            });
+            $pageUrl = static function (int $targetPage) use ($paginationParams): string {
+                return '?' . http_build_query($paginationParams + ['page' => $targetPage]);
+            };
+            $firstResult = ($page - 1) * 10 + 1;
+            $lastResult = min($page * 10, $totalNotes);
+        ?>
+        <nav class="pagination pagination--dashboard" aria-label="Pagination des moyennes">
+            <div class="pagination__summary" aria-live="polite">
+                Élèves <?= $firstResult ?>–<?= $lastResult ?> sur <?= $totalNotes ?>
+                <span>· Page <?= $page ?> sur <?= $totalPages ?></span>
+            </div>
+            <div class="pagination__actions">
                 <?php if ($page > 1): ?>
-                    <a class="btn" href="?<?= htmlspecialchars(http_build_query($previousParams), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="prev">Précédent</a>
+                    <a class="btn" href="<?= htmlspecialchars($pageUrl(1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" aria-label="Première page">« Début</a>
+                    <a class="btn" href="<?= htmlspecialchars($pageUrl($page - 1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="prev">‹ Précédent</a>
+                <?php else: ?>
+                    <span class="btn is-disabled" aria-disabled="true">« Début</span>
+                    <span class="btn is-disabled" aria-disabled="true">‹ Précédent</span>
                 <?php endif; ?>
-                <span class="muted">Page <?= $page ?> sur <?= $totalPages ?></span>
                 <?php if ($page < $totalPages): ?>
-                    <a class="btn" href="?<?= htmlspecialchars(http_build_query($nextParams), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="next">Suivant</a>
+                    <a class="btn" href="<?= htmlspecialchars($pageUrl($page + 1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" rel="next">Suivant ›</a>
+                    <a class="btn" href="<?= htmlspecialchars($pageUrl($totalPages), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" aria-label="Dernière page">Fin »</a>
+                <?php else: ?>
+                    <span class="btn is-disabled" aria-disabled="true">Suivant ›</span>
+                    <span class="btn is-disabled" aria-disabled="true">Fin »</span>
                 <?php endif; ?>
-            </nav>
-        <?php endif; ?>
+            </div>
+        </nav>
     <?php endif; ?>
 </section>

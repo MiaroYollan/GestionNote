@@ -73,6 +73,10 @@ $router->group('', function (Router $router) use ($config, $app) {
             $router->get('/mes-notes', [DashboardController::class, 'mesNotes']);
         }, [EleveMiddleware::class]);
 
+        $router->group('', function (Router $router) {
+            $router->get('/alertes', [DashboardController::class, 'alertes']);
+        }, [StaffMiddleware::class]);
+
         // --- Réservé aux PROFESSEURS et ADMINS (lecture seule : classes -> élèves -> fiche) ---
         $router->group('/prof', function (Router $router) {
             $router->get('/classes', [ClasseController::class, 'index']);

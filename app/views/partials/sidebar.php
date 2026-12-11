@@ -21,7 +21,12 @@ $role = (string) ($user['role'] ?? '');
         <?php if ($role === 'eleve'): ?>
             <a class="nav__link <?= $page === 'notes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/mes-notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Mes notes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
         <?php elseif (in_array($role, ['professeur', 'admin'], true)): ?>
+<<<<<<< HEAD
             <a class="nav__link <?= $page === 'classes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/prof/classes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t($role === 'admin' ? 'Classes' : 'Mes classes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+=======
+            <a class="nav__link <?= $page === 'classes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/prof/classes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= $role === 'admin' ? 'Classes' : 'Mes classes' ?></a>
+            <a class="nav__link <?= $page === 'alertes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/alertes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Alertes</a>
+>>>>>>> alerte
         <?php endif; ?>
         <?php if ($role === 'admin'): ?>
             <a class="nav__link <?= $page === 'trash' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/admin/corbeille', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Corbeille'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
