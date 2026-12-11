@@ -100,6 +100,63 @@ class DashboardModel extends ActiveRecord
 
         return $result === null ? 0 : (int) $result['total'];
     }
+
+    /**
+     * @param array<int, int>|null $classeIds Null means all classes; an empty list means no classes.
+     */
+    public function getLowAverageCount(?array $classeIds = null): int
+    {
+        $conditions = ['moyenne < ?', 'notes_count > 0'];
+        $params = [self::LOW_AVERAGE_THRESHOLD];
+        if ($classeIds !== null) {
+            if ($classeIds === []) {
+                $conditions[] = '1 = 0';
+            } else {
+                $conditions[] = 'classe_id IN (' . implode(',', array_fill(0, count($classeIds), '?')) . ')';
+                foreach ($classeIds as $classeId) {
+                    $params[] = $classeId;
+                }
+            }
+        }
+
+        $result = $this->db->fetchRow(
+            $this->currentAverageSql() . ' SELECT COUNT(*) AS total FROM moyennes WHERE ' . implode(' AND ', $conditions),
+            $params
+        );
+
+        return $result === null ? 0 : (int) $result['total'];
+    }
+
+    /**
+     * @param array<int, int>|null $classeIds Null means all classes; an empty list means no classes.
+     * @return array<int, \flight\util\Collection|array<string, mixed>>
+     */
+    public function getLowAverageStudents(?array $classeIds, int $limit = 10, int $offset = 0): array
+    {
+        $limit = max(1, min(100, $limit));
+        $offset = max(0, $offset);
+        $conditions = ['moyenne < ?', 'notes_count > 0'];
+        $params = [self::LOW_AVERAGE_THRESHOLD];
+        if ($classeIds !== null) {
+            if ($classeIds === []) {
+                $conditions[] = '1 = 0';
+            } else {
+                $conditions[] = 'classe_id IN (' . implode(',', array_fill(0, count($classeIds), '?')) . ')';
+                foreach ($classeIds as $classeId) {
+                    $params[] = $classeId;
+                }
+            }
+        }
+
+        return $this->db->fetchAll(
+            $this->currentAverageSql()
+            . ' SELECT eleve_id, eleve, classe_id, classe, matricule, moyenne FROM moyennes WHERE '
+            . implode(' AND ', $conditions)
+            . ' ORDER BY moyenne ASC, eleve ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            $params
+        );
+    }
+
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
     public function getMoyennesEleve(int $eleveId): array
     {
@@ -153,7 +210,8 @@ class DashboardModel extends ActiveRecord
                       AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = i.id AND t.retour_le IS NULL)
                 ), matiere_moyennes AS (
                     SELECT r.inscription_id, COALESCE(ens.coefficient, 1) AS coefficient_matiere,
-                           COALESCE(ROUND(SUM(v.note_sur_20 * v.coef_evaluation) / NULLIF(SUM(v.coef_evaluation), 0), 2), 0) AS moyenne_matiere
+                           COALESCE(ROUND(SUM(v.note_sur_20 * v.coef_evaluation) / NULLIF(SUM(v.coef_evaluation), 0), 2), 0) AS moyenne_matiere,
+                           COUNT(v.note_sur_20) AS notes_count
                     FROM roster r
                     JOIN matieres m ON m.classe_id = r.classe_id AND m.supprime_le IS NULL
                     LEFT JOIN enseignements ens ON ens.matiere_id = m.id AND ens.classe_id = r.classe_id
@@ -163,7 +221,8 @@ class DashboardModel extends ActiveRecord
                 ), moyennes AS (
                     SELECT r.eleve_id, r.eleve, r.matricule, r.classe_id, r.classe,
                            COALESCE(ROUND(SUM(mm.moyenne_matiere * mm.coefficient_matiere) /
-                               NULLIF(SUM(mm.coefficient_matiere), 0), 2), 0) AS moyenne
+                               NULLIF(SUM(mm.coefficient_matiere), 0), 2), 0) AS moyenne,
+                           COALESCE(SUM(mm.notes_count), 0) AS notes_count
                     FROM roster r LEFT JOIN matiere_moyennes mm ON mm.inscription_id = r.inscription_id
                     GROUP BY r.inscription_id, r.eleve_id, r.eleve, r.matricule, r.classe_id, r.classe
                 )";

@@ -21,6 +21,7 @@ $role = (string) ($user['role'] ?? '');
             <a class="nav__link <?= $page === 'notes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/mes-notes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Mes notes</a>
         <?php elseif (in_array($role, ['professeur', 'admin'], true)): ?>
             <a class="nav__link <?= $page === 'classes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/prof/classes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= $role === 'admin' ? 'Classes' : 'Mes classes' ?></a>
+            <a class="nav__link <?= $page === 'alertes' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/alertes', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Alertes</a>
         <?php endif; ?>
         <?php if ($role === 'admin'): ?>
             <a class="nav__link <?= $page === 'journal' ? 'is-active' : '' ?>" href="<?= htmlspecialchars($base . '/admin/journal', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Journal</a>

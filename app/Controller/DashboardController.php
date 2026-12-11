@@ -117,6 +117,55 @@ final class DashboardController
         ]);
     }
 
+    public function alertes(): void
+    {
+        $user = $this->session->get('user');
+        if (!is_array($user)) {
+            $this->app->redirect('/login');
+            return;
+        }
+
+        $role = $user['role'] ?? null;
+        if (!in_array($role, ['admin', 'professeur'], true)) {
+            $this->app->halt(403, 'Accès réservé au personnel.');
+            return;
+        }
+
+        $classeIds = null;
+        if ($role === 'professeur') {
+            $classeIds = array_map(static function ($class): int {
+                return (int) $class['id'];
+            }, $this->policy->classesFor($user));
+        }
+
+        $model = new DashboardModel($this->db);
+        $total = $model->getLowAverageCount($classeIds);
+        $perPage = 10;
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
+        $page = min(max(1, is_int($requestedPage) ? $requestedPage : 1), $totalPages);
+        $students = $model->getLowAverageStudents($classeIds, $perPage, ($page - 1) * $perPage);
+        $base = rtrim((string) $this->app->request()->base, '/');
+
+        $content = $this->app->view()->fetch('dashboard/alertes', [
+            'user' => $user,
+            'students' => $students,
+            'total' => $total,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'base' => $base,
+        ]);
+        $this->app->render('layout', [
+            'title' => 'Alertes',
+            'page' => 'alertes',
+            'user' => $user,
+            'content' => $content,
+            'csrf' => $this->csrf(),
+            'base' => $base,
+            'hideSearch' => true,
+        ]);
+    }
+
     /** @param array<string, mixed> $user */
     private function dashboardProfesseur(array $user): void
     {
@@ -130,6 +179,7 @@ final class DashboardController
         $query = $this->searchDashboardQuery();
         $sort = $this->dashboardSort(['classe', 'niveau', 'effectif', 'evaluations', 'moyenne'], 'classe');
         $direction = $this->dashboardDirection();
+        $lowAverageCount = (new DashboardModel($this->db))->getLowAverageCount($classIds);
         $filteredClasses = $query === '' ? $classes : array_values(array_filter($classes, static function ($class) use ($query): bool {
             return mb_stripos(implode(' ', [(string) ($class['nom'] ?? ''), (string) ($class['niveau'] ?? ''), (string) ($class['matieres'] ?? '')]), $query) !== false;
         }));
@@ -149,6 +199,7 @@ final class DashboardController
             'query' => $query,
             'sort' => $sort,
             'direction' => $direction,
+            'lowAverageCount' => $lowAverageCount,
             'base' => $base,
         ]);
         $this->app->render('layout', [
@@ -179,14 +230,13 @@ final class DashboardController
         $query = $this->searchDashboardQuery();
         $sort = $this->dashboardSort(['eleve', 'matricule', 'classe', 'moyenne'], 'matricule');
         $direction = $this->dashboardDirection();
-        $lowAverageOnly = ($this->app->request()->query->alerte ?? '') === 'moyenne-faible';
-        $lowAverageCount = $model->getTotalMoyennes(null, '', true);
-        $totalNotes = $model->getTotalMoyennes($classeId, $query, $lowAverageOnly);
+        $lowAverageCount = $model->getLowAverageCount();
+        $totalNotes = $model->getTotalMoyennes($classeId, $query);
         $totalPages = max(1, (int) ceil($totalNotes / $perPage));
         $requestedPage = filter_var($this->app->request()->query->page ?? 1, FILTER_VALIDATE_INT);
         $page = is_int($requestedPage) ? max(1, $requestedPage) : 1;
         $page = min($page, $totalPages);
-        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId, $query, $sort, $direction, $lowAverageOnly);
+        $notes = $model->getAllMoyennes($perPage, ($page - 1) * $perPage, $classeId, $query, $sort, $direction);
 
         $csrf = $this->csrf();
 
@@ -197,7 +247,6 @@ final class DashboardController
             'page'        => $page,
             'totalPages'  => $totalPages,
             'lowAverageCount' => $lowAverageCount,
-            'lowAverageOnly' => $lowAverageOnly,
             'filterOptions' => ['classe' => $classes],
             'filters' => ['classe' => $classeId === null ? '' : (string) $classeId],
             'query' => $query,

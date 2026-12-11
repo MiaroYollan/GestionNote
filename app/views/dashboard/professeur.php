@@ -5,6 +5,7 @@
  * @var string $query
  * @var string $sort
  * @var string $direction
+ * @var int $lowAverageCount
  */
 $totalEleves = 0;
 $totalEvaluations = 0;
@@ -27,6 +28,8 @@ $moyenne = $moyennes === [] ? null : array_sum($moyennes) / count($moyennes);
         <strong class="kpi__value mono"><?= $moyenne === null ? '—' : number_format($moyenne, 2) ?></strong>
     </div>
 </div>
+
+<?php include __DIR__ . '/../partials/dashboard_alert.php'; ?>
 
 <div class="page-head">
     <div>
