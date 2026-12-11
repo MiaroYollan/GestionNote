@@ -49,12 +49,12 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 11/12/2026 | ETU004304 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 11/12/2026 | ETU004304 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 11/12/2026 | ETU004304 |
+| Page de saisie du nouveau mot de passe | [x] | 11/12/2026 | ETU004304 |
+| Jeton à usage unique, invalidé après emploi | [x] | 11/12/2026 | ETU004304 |
+| Message identique que le compte existe ou non | [x] | 11/12/2026 | ETU004304 |
 | Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
 
 **Choix à justifier :**

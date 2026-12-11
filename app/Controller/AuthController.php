@@ -13,6 +13,8 @@ use App\Utils\Config;
 final class AuthController
 {
     private const MAX_TENTATIVES = 5;
+    private const RESET_REQUEST_WINDOW_SECONDS = 900;
+    private const MAX_RESET_REQUESTS_PER_WINDOW = 3;
 
     public function __construct(
         private Engine $app,
@@ -79,7 +81,7 @@ final class AuthController
                 : 'Le service d’envoi des e-mails n’est pas configuré.';
             $now = time();
             $lastRequest = $this->session->get('auth_reset_last_request_at');
-            $sessionLimited = is_int($lastRequest) && $lastRequest > $now - 60;
+            $sessionLimited = is_int($lastRequest) && $lastRequest > $now - self::RESET_REQUEST_WINDOW_SECONDS;
             $this->session->set('auth_reset_last_request_at', $now);
 
             if (!$sessionLimited && $this->config->env() === 'development') {
@@ -92,10 +94,10 @@ final class AuthController
                     $recentRequests = $this->db->fetchRow(
                         'SELECT COUNT(*) AS total FROM jetons_reinitialisation
                          WHERE utilisateur_id = ? AND cree_le >= ?',
-                        [(int) $user['id'], gmdate('Y-m-d H:i:s', $now - 900)]
+                        [(int) $user['id'], gmdate('Y-m-d H:i:s', $now - self::RESET_REQUEST_WINDOW_SECONDS)]
                     );
 
-                    if ((int) ($recentRequests['total'] ?? 0) < 3) {
+                    if ((int) ($recentRequests['total'] ?? 0) < self::MAX_RESET_REQUESTS_PER_WINDOW) {
                         $token = bin2hex(random_bytes(32));
                         $tokenHash = hash('sha256', $token);
                         try {

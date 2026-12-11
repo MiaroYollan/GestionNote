@@ -180,11 +180,13 @@ class AuthControllerTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
         $storedHash = null;
+        $storedExpiry = null;
         $db->expects($this->exactly(2))->method('runQuery')->willReturnCallback(
-            static function (string $sql, array $params) use (&$storedHash, $statement) {
+            static function (string $sql, array $params) use (&$storedHash, &$storedExpiry, $statement) {
                 if (strpos($sql, 'INSERT INTO jetons_reinitialisation') !== false) {
                     self::assertSame(42, $params[0]);
                     $storedHash = $params[1];
+                    $storedExpiry = $params[2];
                     self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $storedHash);
                 }
                 return $statement;
@@ -220,6 +222,11 @@ class AuthControllerTest extends TestCase
         self::assertIsString($resetLink);
         self::assertMatchesRegularExpression('#^/school/reinitialiser-mot-de-passe/[a-f0-9]{64}$#', $resetLink);
         self::assertSame(hash('sha256', basename($resetLink)), $storedHash);
+        self::assertIsString($storedExpiry);
+        $expiresAt = strtotime($storedExpiry);
+        self::assertIsInt($expiresAt);
+        self::assertGreaterThanOrEqual(time() + 3590, $expiresAt);
+        self::assertLessThanOrEqual(time() + 3600, $expiresAt);
     }
 
     public function testRegisterValidationRedirectsInsteadOfReturningPostResponse(): void
