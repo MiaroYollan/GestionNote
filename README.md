@@ -14,7 +14,7 @@ bash scripts/setup-database.sh
 composer start
 ```
 
-Le script crée `database/database.sqlite`, puis charge le schéma, les données de démonstration et les données de test, dans cet ordre. Il refuse d'écraser une base déjà présente. Ouvrir **http://localhost:8000** dans le navigateur. Un compte peut être créé depuis **/register**.
+Le script crée `database/database.sqlite`, puis charge le schéma et le jeu unifié de données de démonstration et de test depuis `sql/seed.sql`. Ce jeu inclut des exemples pour les alertes (moyennes faibles et évaluations passées avec notes manquantes). Le script refuse d'écraser une base déjà présente. Ouvrir **http://localhost:8000** dans le navigateur. Un compte peut être créé depuis **/register**.
 
 Les tests et l'analyse statique se lancent avec `composer test` et `composer analyse`.
 

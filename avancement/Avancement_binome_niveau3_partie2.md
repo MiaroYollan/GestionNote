@@ -70,20 +70,84 @@
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Alerte de stock bas, avec un seuil défini | [x] | 11/12/2026 | ETU004304 |
-| Alerte de commandes en retard | [ ] | … | … |
+| Alerte de commandes en retard | [x] | 11/12/2026 | ETU004304 |
 | Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 11/12/2026 | ETU004304 |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
-
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 11/12/2026 | ETU004304 |
+| Calcul des alertes réalisé côté base de données | [x] | 11/12/2026 | ETU004304 |
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- Seuil de stock bas (adapté au contexte scolaire) : moyenne générale strictement inférieure à 10/20. La moyenne est calculée à partir des notes disponibles ; les élèves sans note ne déclenchent pas cette alerte.
+- Critère d'une commande en retard (adapté au contexte scolaire) : évaluation dont la date est passée et pour laquelle au moins un élève actif de la classe n'a pas encore de note. Une absence enregistrée n'est pas considérée comme une note manquante.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+WITH roster AS (
+    SELECT i.id AS inscription_id,
+           e.id AS eleve_id,
+           e.nom || ' ' || e.prenom AS eleve,
+           e.matricule,
+           c.id AS classe_id,
+           c.nom || ' (' || a.libelle || ')' AS classe
+    FROM inscriptions i
+    JOIN eleves e ON e.id = i.eleve_id AND e.supprime_le IS NULL
+    JOIN classes c ON c.id = i.classe_id
+    JOIN annees_scolaires a ON a.id = c.annee_scolaire_id
+    WHERE i.statut IN ('inscrit', 'redoublant')
+      AND NOT EXISTS (
+          SELECT 1
+          FROM inscriptions_transferts t
+          WHERE t.inscription_id = i.id AND t.retour_le IS NULL
+      )
+),
+matiere_moyennes AS (
+    SELECT r.inscription_id,
+           COALESCE(ens.coefficient, 1) AS coefficient_matiere,
+           COALESCE(
+               ROUND(
+                   SUM(v.note_sur_20 * v.coef_evaluation)
+                   / NULLIF(SUM(v.coef_evaluation), 0),
+                   2
+               ),
+               0
+           ) AS moyenne_matiere,
+           COUNT(v.note_sur_20) AS notes_count
+    FROM roster r
+    JOIN matieres m
+      ON m.classe_id = r.classe_id AND m.supprime_le IS NULL
+    LEFT JOIN enseignements ens
+      ON ens.matiere_id = m.id AND ens.classe_id = r.classe_id
+    LEFT JOIN v_notes_detail v
+      ON v.inscription_id = r.inscription_id
+     AND v.enseignement_id = ens.id
+     AND v.absent = 0
+     AND v.note_sur_20 IS NOT NULL
+    GROUP BY r.inscription_id, m.id, ens.coefficient
+),
+moyennes AS (
+    SELECT r.eleve_id,
+           r.eleve,
+           r.matricule,
+           r.classe_id,
+           r.classe,
+           COALESCE(
+               ROUND(
+                   SUM(mm.moyenne_matiere * mm.coefficient_matiere)
+                   / NULLIF(SUM(mm.coefficient_matiere), 0),
+                   2
+               ),
+               0
+           ) AS moyenne,
+           COALESCE(SUM(mm.notes_count), 0) AS notes_count
+    FROM roster r
+    LEFT JOIN matiere_moyennes mm ON mm.inscription_id = r.inscription_id
+    GROUP BY r.inscription_id, r.eleve_id, r.eleve, r.matricule, r.classe_id, r.classe
+)
+SELECT eleve_id, eleve, classe_id, classe, matricule, moyenne
+FROM moyennes
+WHERE moyenne < 10
+  AND notes_count > 0
+ORDER BY moyenne ASC, eleve ASC;
 ```
 
 ---
@@ -126,12 +190,12 @@
 
 ## Étape 5 : Contrôle qualité final
 
-- [ ] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
-- [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
-- [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
-- [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
+- [x] Aucun secret (mot de passe, clé, identifiant de messagerie) dans le dépôt Git
+- [x] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
+- [x] Base SQLite recréée de zéro à partir des scripts, sans erreur
+- [x] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
 - [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [ ] (Optionnel) Tests automatisés sur les parcours critiques
+- [x] (Optionnel) Tests automatisés sur les parcours critiques
 
 **Faiblesses connues du projet, expliquées honnêtement :** …
 
@@ -139,20 +203,20 @@
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Note de recherche complète, sources incluses
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
-- [ ] Vérifier une adresse e-mail à l'inscription
+- [x] Demander la réinitialisation d'un mot de passe et suivre le lien reçu
+- [x] Vérifier une adresse e-mail à l'inscription
 - [ ] Changer le statut d'une commande et consulter son historique
-- [ ] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
-- [ ] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
-- [ ] Changer la langue et vérifier qu'elle est conservée après reconnexion
-- [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
+- [x] Supprimer un élément, le retrouver dans la corbeille, puis le restaurer
+- [x] Montrer une alerte de stock bas et suivre son lien vers la liste filtrée
+- [x] Changer la langue et vérifier qu'elle est conservée après reconnexion
+- [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes
 - [ ] Simuler une perte de connexion pendant un envoi de formulaire
 
 **Adresse du dernier commit : …**
@@ -165,7 +229,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Alerte | copilot | creation d'une alerte pour moyenne inferieur a 10 et note en retard | regarder la section alerte, avec les alertes | creation d'une requete | 
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

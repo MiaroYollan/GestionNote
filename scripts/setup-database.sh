@@ -18,6 +18,5 @@ fi
 mkdir -p database
 sqlite3 -bail "$DATABASE" < sql/schema.sql
 sqlite3 -bail "$DATABASE" < sql/seed.sql
-sqlite3 -bail "$DATABASE" < sql/seed_test.sql
 
 echo "Database created and populated: $DATABASE"
