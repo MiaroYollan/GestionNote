@@ -5,11 +5,7 @@
  * @var string $query
  * @var string $sort
  * @var string $direction
-<<<<<<< HEAD
  * @var callable(string): string $t
-=======
- * @var int $lowAverageCount
->>>>>>> alerte
  */
 $totalEleves = 0;
 $totalEvaluations = 0;

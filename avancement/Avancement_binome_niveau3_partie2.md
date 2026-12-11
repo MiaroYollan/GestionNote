@@ -8,15 +8,6 @@
 
 | Champ | Valeur |
 |---|---|
-<<<<<<< HEAD
-| Membre 1 (nom, prénom) |  |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
-=======
 | Membre 1 (nom, prénom) | MiaroYollan |
 | ETU 1 (numéro étudiant du membre 1) | ETU004304 |
 | Membre 2 (nom, prénom) | Omerta2005 |
@@ -24,7 +15,6 @@
 | Contexte choisi (gargote, papeterie, autre) | gestionNote |
 | Nom du projet | GestionNote |
 | Adresse du dépôt Git | https://github.com/MiaroYollan/GestionNote.git |
->>>>>>> alerte
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -84,6 +74,7 @@ Non. La corbeille n’est pas vidée automatiquement : une purge après délai p
 | Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 11/12/2026 | ETU004304 |
 | Lien de chaque alerte vers la liste filtrée correspondante | [x] | 11/12/2026 | ETU004304 |
 | Calcul des alertes réalisé côté base de données | [x] | 11/12/2026 | ETU004304 |
+
 **Définitions retenues :**
 
 - Seuil de stock bas (adapté au contexte scolaire) : moyenne générale strictement inférieure à 10/20. La moyenne est calculée à partir des notes disponibles ; les élèves sans note ne déclenchent pas cette alerte.
@@ -204,8 +195,8 @@ ORDER BY moyenne ASC, eleve ASC;
 - [x] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
 - [x] Base SQLite recréée de zéro à partir des scripts, sans erreur
 - [x] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
-- [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [x] (Optionnel) Tests automatisés sur les parcours critiques
+- [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
+- [ ] (Optionnel) Tests automatisés sur les parcours critiques
 
 **Faiblesses connues du projet, expliquées honnêtement :** …
 
@@ -239,11 +230,8 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-<<<<<<< HEAD
 | Etape 3 | Codex | Comment ca marche le changement de language ? |  | Creation d'une table de converertion dans Translator.php |
-=======
 | Alerte | copilot | creation d'une alerte pour moyenne inferieur a 10 et note en retard | regarder la section alerte, avec les alertes | creation d'une requete | 
->>>>>>> alerte
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

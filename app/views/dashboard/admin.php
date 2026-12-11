@@ -31,21 +31,12 @@ $niveau = function ($moyenne): string {
         <a class="btn" href="<?= htmlspecialchars($base . '/admin/gestion', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Gérer classes, matières et élèves'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
     </div>
 
-<<<<<<< HEAD
     <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-list-filter="table-notes">
         <label class="list-filters__field"><span><?= htmlspecialchars($t('Recherche'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="<?= htmlspecialchars($t('Élève, matricule ou classe'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-debounce></label>
         <label class="list-filters__field">
             <span><?= htmlspecialchars($t('Classe'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
             <select name="classe" data-filter-key="classe">
                 <option value=""><?= htmlspecialchars($t('Toutes'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
-=======
-    <form class="list-filters" method="get" action="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-        <label class="list-filters__field"><span>Recherche</span><input type="search" name="q" value="<?= htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" maxlength="100" placeholder="Élève, matricule ou classe" data-debounce></label>
-        <label class="list-filters__field">
-            <span>Classe</span>
-            <select name="classe">
-                <option value="">Toutes</option>
->>>>>>> alerte
                 <?php foreach ($filterOptions['classe'] as $classe): ?>
                     <option value="<?= (int) $classe['id'] ?>" <?= $filters['classe'] === (string) $classe['id'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $classe['libelle'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                 <?php endforeach; ?>
@@ -54,27 +45,16 @@ $niveau = function ($moyenne): string {
         <label class="list-filters__field"><span><?= htmlspecialchars($t('Trier par'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><select name="tri">
             <?php foreach (['eleve' => 'Élève', 'matricule' => 'Matricule', 'classe' => 'Classe', 'moyenne' => 'Moyenne'] as $key => $label): ?><option value="<?= $key ?>" <?= $sort === $key ? 'selected' : '' ?>><?= htmlspecialchars($t($label), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php endforeach; ?>
         </select></label>
-<<<<<<< HEAD
         <label class="list-filters__field"><span><?= htmlspecialchars($t('Ordre'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>><?= htmlspecialchars($t('Croissant (A à Z / plus petit au plus grand)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>><?= htmlspecialchars($t('Décroissant (Z à A / plus grand au plus petit)'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option></select></label>
         <button class="btn" type="submit"><?= htmlspecialchars($t('Filtrer'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></button>
         <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($t('Réinitialiser'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
-=======
-        <label class="list-filters__field"><span>Ordre</span><select name="ordre"><option value="asc" <?= $direction === 'asc' ? 'selected' : '' ?>>Croissant (A à Z / plus petit au plus grand)</option><option value="desc" <?= $direction === 'desc' ? 'selected' : '' ?>>Décroissant (Z à A / plus grand au plus petit)</option></select></label>
-        <button class="btn" type="submit">Appliquer les filtres</button>
-        <a class="link" href="<?= htmlspecialchars($base . '/dashboard', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Réinitialiser</a>
->>>>>>> alerte
     </form>
 
     <?php if (empty($notes)): ?>
         <div class="empty">
-<<<<<<< HEAD
-            <?php if ($filters['classe'] !== ''): ?>
-                <p><?= htmlspecialchars($t('Aucun élève ne correspond à cette classe.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
-=======
             <?php if ($filters['classe'] !== '' || $query !== ''): ?>
-                <p>Aucun élève ne correspond à ces filtres.</p>
-                <span>Modifiez ou réinitialisez votre recherche.</span>
->>>>>>> alerte
+                <p><?= htmlspecialchars($t('Aucun élève ne correspond à ces filtres.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+                <span><?= htmlspecialchars($t('Modifiez ou réinitialisez votre recherche.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
             <?php else: ?>
                 <p><?= htmlspecialchars($t('Aucune note pour le moment.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                 <span><?= htmlspecialchars($t('Les notes apparaîtront ici dès qu’elles seront saisies.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>

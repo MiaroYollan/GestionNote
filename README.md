@@ -16,9 +16,27 @@ composer start
 
 Le script crée `database/database.sqlite`, puis charge le schéma et le jeu unifié de données de démonstration et de test depuis `sql/seed.sql`. Ce jeu inclut des exemples pour les alertes (moyennes faibles et évaluations passées avec notes manquantes). Le script refuse d'écraser une base déjà présente. Ouvrir **http://localhost:8000** dans le navigateur. Un compte peut être créé depuis **/register**.
 
-Les tests et l'analyse statique se lancent avec `composer test` et `composer analyse`.
+Les commandes de vérification sont `composer test` et `composer analyse`. Elles sont actuellement bloquées : le dépôt ne contient pas le dossier `tests/`, et la configuration PHPStan le référence également.
 
 Les administrateurs peuvent consulter les événements sensibles sur **/admin/journal**. Après mise à jour d'une base existante, appliquer les migrations avec `php runway migrate`.
+
+## Fonctions restant à terminer
+
+État relevé le 11 décembre 2026 à partir du suivi d'avancement de la partie 2 :
+
+| Fonction | État |
+|---|---|
+| Activer ou désactiver les notifications dans les préférences | À faire |
+| Afficher un message clair lorsqu'une requête échoue faute de réseau | À faire |
+| Conserver la saisie du formulaire après une erreur réseau | À faire |
+| Permettre de réessayer l'envoi après une erreur réseau | À faire |
+| Détecter et signaler l'état en ligne ou hors ligne | À faire |
+| Empêcher la création de doublons lors d'un nouvel essai | À faire |
+| Valider le parcours de modification du statut et de consultation de son historique | À vérifier en démonstration |
+| Valider le parcours de perte de connexion pendant l'envoi d'un formulaire | À faire |
+| Ajouter une suite de tests automatisés dans `tests/` | À faire |
+
+Les éléments indiqués « À vérifier en démonstration » correspondent à un parcours dont la validation n'est pas cochée dans le suivi ; cela ne signifie pas nécessairement que la fonctionnalité est absente.
 
 ---
 
