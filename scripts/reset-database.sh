@@ -22,7 +22,6 @@ trap cleanup EXIT HUP INT TERM
 
 sqlite3 -bail "$TEMP_DATABASE" < sql/schema.sql
 sqlite3 -bail "$TEMP_DATABASE" < sql/seed.sql
-sqlite3 -bail "$TEMP_DATABASE" < sql/seed_test.sql
 mv -f "$TEMP_DATABASE" "$DATABASE"
 
 echo "Database reset and populated from sql/schema.sql and sql/seed.sql: $DATABASE"
