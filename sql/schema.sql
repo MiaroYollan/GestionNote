@@ -262,6 +262,18 @@ CREATE TABLE journal_actions (
     cree_le         TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Journal des événements sensibles. Les identifiants sont conservés sans clé
+-- étrangère afin de préserver les traces après suppression définitive.
+CREATE TABLE AuditLog (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    action          TEXT NOT NULL,
+    actor_user_id   INTEGER,
+    target_user_id  INTEGER,
+    target_type     TEXT,
+    target_id       INTEGER,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- =====================================================================
 -- 6. INDEX (listes rapides, recherche, filtres)
 -- =====================================================================
@@ -278,10 +290,38 @@ CREATE INDEX ix_historique_note        ON historique_notes(note_id);
 CREATE INDEX ix_notifications_user     ON notifications(utilisateur_id, lue);
 CREATE INDEX ix_journal_user           ON journal_actions(utilisateur_id, cree_le);
 CREATE INDEX ix_jetons_user            ON jetons_reinitialisation(utilisateur_id);
+CREATE INDEX ix_auditlog_created       ON AuditLog(created_at, id);
+CREATE INDEX ix_auditlog_action        ON AuditLog(action, created_at);
+CREATE INDEX ix_auditlog_actor         ON AuditLog(actor_user_id, created_at);
+CREATE INDEX ix_auditlog_target_user   ON AuditLog(target_user_id, created_at);
 
 -- =====================================================================
 -- 7. TRIGGERS (règles métier garanties par la base)
 -- =====================================================================
+
+-- Les mises à jour de rôle et suppressions définitives restent tracées,
+-- même si elles sont déclenchées en dehors des contrôleurs HTTP.
+CREATE TRIGGER IF NOT EXISTS trg_auditlog_role_change
+AFTER UPDATE OF role_id ON utilisateurs
+WHEN OLD.role_id <> NEW.role_id
+BEGIN
+    INSERT INTO AuditLog (action, target_user_id, target_type, target_id)
+    VALUES ('ROLE_CHANGED', NEW.id, 'utilisateur', NEW.id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_auditlog_user_delete
+AFTER DELETE ON utilisateurs
+BEGIN
+    INSERT INTO AuditLog (action, target_user_id, target_type, target_id)
+    VALUES ('PERMANENT_DELETE', OLD.id, 'utilisateur', OLD.id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_auditlog_student_delete
+AFTER DELETE ON eleves
+BEGIN
+    INSERT INTO AuditLog (action, target_user_id, target_type, target_id)
+    VALUES ('PERMANENT_DELETE', OLD.utilisateur_id, 'eleve', OLD.id);
+END;
 
 -- 7.1 Une note ne peut pas dépasser le barème de l'évaluation
 CREATE TRIGGER trg_notes_valeur_max_ins

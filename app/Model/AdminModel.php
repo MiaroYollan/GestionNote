@@ -90,17 +90,34 @@ final class AdminModel extends ActiveRecord
         $this->db->runQuery('UPDATE classes SET annee_scolaire_id = ?, nom = ?, niveau = ? WHERE id = ?', [$anneeId, $nom, $niveau, $id]);
     }
 
-    public function deleteClasseIfUnused(int $id): bool
+    public function deleteClasseIfUnused(int $id, ?int $actorUserId = null): bool
     {
-        $dependencies = $this->db->fetchRow(
-            'SELECT (SELECT COUNT(*) FROM inscriptions WHERE classe_id = ?) +
-                    (SELECT COUNT(*) FROM enseignements WHERE classe_id = ?) +
-                    (SELECT COUNT(*) FROM matieres WHERE classe_id = ?) AS total', [$id, $id, $id]
-        );
-        if ($dependencies !== null && (int) $dependencies['total'] > 0) {
-            return false;
+        $this->db->beginTransaction();
+        try {
+            $dependencies = $this->db->fetchRow(
+                'SELECT (SELECT COUNT(*) FROM inscriptions WHERE classe_id = ?) +
+                        (SELECT COUNT(*) FROM enseignements WHERE classe_id = ?) +
+                        (SELECT COUNT(*) FROM matieres WHERE classe_id = ?) AS total', [$id, $id, $id]
+            );
+            if ($dependencies !== null && (int) $dependencies['total'] > 0) {
+                $this->db->rollBack();
+                return false;
+            }
+            $deleted = $this->db->runQuery('DELETE FROM classes WHERE id = ?', [$id])->rowCount() === 1;
+            if (!$deleted) {
+                $this->db->rollBack();
+                return false;
+            }
+            (new AuditLogModel($this->db))->record('PERMANENT_DELETE', $actorUserId, null, 'classe', $id);
+            $this->db->commit();
+
+            return true;
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
         }
-        return $this->db->runQuery('DELETE FROM classes WHERE id = ?', [$id])->rowCount() === 1;
     }
 
     public function createMatiere(string $code, string $nom, int $classeId, ?string $description): void
@@ -123,9 +140,24 @@ final class AdminModel extends ActiveRecord
         $this->db->runQuery('UPDATE matieres SET code = ?, nom = ?, classe_id = ?, description = ? WHERE id = ? AND supprime_le IS NULL', [$code, $nom, $classeId, $description, $id]);
     }
 
-    public function archiveMatiere(int $id): void
+    public function archiveMatiere(int $id, ?int $actorUserId = null): void
     {
-        $this->db->runQuery("UPDATE matieres SET supprime_le = datetime('now') WHERE id = ? AND supprime_le IS NULL", [$id]);
+        $this->db->beginTransaction();
+        try {
+            $updated = $this->db->runQuery(
+                "UPDATE matieres SET supprime_le = datetime('now') WHERE id = ? AND supprime_le IS NULL",
+                [$id]
+            )->rowCount() === 1;
+            if ($updated) {
+                (new AuditLogModel($this->db))->record('SOFT_DELETE', $actorUserId, null, 'matiere', $id);
+            }
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
 
     public function updateEleve(int $id, string $email, string $nom, string $prenom, ?string $dateNaissance, ?string $sexe, ?string $telephone, ?string $adresse, int $classeId): void

@@ -128,7 +128,7 @@ class EleveModel extends ActiveRecord
         }
     }
 
-    public function softDeleteAdmin(int $id): bool
+    public function softDeleteAdmin(int $id, ?int $actorUserId = null): bool
     {
         $this->db->beginTransaction();
         try {
@@ -139,6 +139,13 @@ class EleveModel extends ActiveRecord
             }
             $this->db->runQuery("UPDATE eleves SET supprime_le = datetime('now') WHERE id = ?", [$id]);
             $this->db->runQuery("UPDATE utilisateurs SET supprime_le = datetime('now'), actif = 0 WHERE id = ?", [(int) $row['utilisateur_id']]);
+            (new AuditLogModel($this->db))->record(
+                'SOFT_DELETE',
+                $actorUserId,
+                (int) $row['utilisateur_id'],
+                'eleve',
+                $id
+            );
             $this->db->commit();
 
             return true;

@@ -18,6 +18,8 @@ Le script crée `database/database.sqlite`, puis charge le schéma, les données
 
 Les tests et l'analyse statique se lancent avec `composer test` et `composer analyse`.
 
+Les administrateurs peuvent consulter les événements sensibles sur **/admin/journal**. Après mise à jour d'une base existante, appliquer les migrations avec `php runway migrate`.
+
 ---
 
 ## Project structure

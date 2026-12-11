@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Mot de passe oublié | À faire | … |
 | 2 | Vérification de l'adresse e-mail | À faire | … |
-| 3 | Journal des actions sensibles | À faire | … |
+| 3 | Journal des actions sensibles | En cours | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | Terminé | 06/12/2026 |
 | 6 | Jalon de la partie 1 | Terminé | 06/12/2026 |
@@ -90,7 +90,7 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog`(journal d'action) ajoutée au schéma | [x] | 06/12/2026 | ETU004304 |
+| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | … |
 | Connexions échouées enregistrées | [ ] | … | … |
 | Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
 | Changements de rôle enregistrés | [ ] | … | … |
@@ -102,7 +102,9 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Échec de connexion | Repérer les tentatives d'accès non autorisées |
+| Suppression logique ou définitive | Garder une trace des retraits d'élèves, matières, classes ou comptes |
+| Changement de rôle | Tracer les changements de privilèges |
 
 ---
 
@@ -156,6 +158,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | Creation du jeton ainsi que son expiration | copilot | comment creer le jeton et l'integrer avec le mot de passe oublie | demande de reinitialisation et on ne change pas directement le mdp mais on attend quelque minute et ca ne marche pas | Lien de démonstration affiché directement sur la page durée de validité 1 min |
+| Journal des actions sensibles | Copilot | Créer `AuditLog`, enregistrer les événements sensibles et permettre leur consultation par l'administrateur | Relecture des fichiers ; tests, analyse statique et migration non exécutés | Table, enregistrement sans secrets, filtres, pagination et écran admin |
 | … | … | … | … | … |
 | … | … | … | … | … |
 | … | … | … | … | … |
