@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Model\AuditLogModel;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -248,6 +249,7 @@ final class AuthController
 
         // Compte verrouillé ?
         if ($user && $user['verrouille_jusqua'] && $user['verrouille_jusqua'] > gmdate('Y-m-d H:i:s')) {
+            (new AuditLogModel($db))->record('LOGIN_FAILED', null, (int) $user['id'], 'utilisateur', (int) $user['id']);
             $this->loginError('Trop de tentatives. Réessayez dans quelques minutes.', $email);
             return;
         }
@@ -265,6 +267,13 @@ final class AuthController
                     [self::MAX_TENTATIVES, $user['id']]
                 );
             }
+            (new AuditLogModel($db))->record(
+                'LOGIN_FAILED',
+                null,
+                $user ? (int) $user['id'] : null,
+                $user ? 'utilisateur' : null,
+                $user ? (int) $user['id'] : null
+            );
             $this->loginError('E-mail ou mot de passe incorrect.', $email);
             return;
         }

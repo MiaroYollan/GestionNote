@@ -82,7 +82,7 @@ final class AdminController
     {
         if (!$this->validCsrf((string) ($this->app->request()->data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
         try {
-            $deleted = (new AdminModel($this->db))->deleteClasseIfUnused((int) $id);
+            $deleted = (new AdminModel($this->db))->deleteClasseIfUnused((int) $id, $this->actorUserId());
         } catch (\PDOException $error) {
             $deleted = false;
         }
@@ -115,7 +115,7 @@ final class AdminController
     public function deleteMatiere(string $id): void
     {
         if (!$this->validCsrf((string) ($this->app->request()->data->csrf ?? ''))) { $this->finish('error', 'Session expirée. Rechargez la page.'); return; }
-        (new AdminModel($this->db))->archiveMatiere((int) $id);
+        (new AdminModel($this->db))->archiveMatiere((int) $id, $this->actorUserId());
         $this->finish('success', 'Matière archivée.');
     }
 
@@ -190,6 +190,12 @@ final class AdminController
         $token = $this->session->get('csrf');
         if (!is_string($token)) { $token = bin2hex(random_bytes(32)); $this->session->set('csrf', $token); }
         return $token;
+    }
+
+    private function actorUserId(): ?int
+    {
+        $user = $this->session->get('user');
+        return is_array($user) && isset($user['id']) ? (int) $user['id'] : null;
     }
 
     private function validDate(string $date): bool

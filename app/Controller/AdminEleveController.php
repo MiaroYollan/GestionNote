@@ -194,7 +194,9 @@ final class AdminEleveController
             $this->redirectNotice('error', 'Session expirée. Rechargez la page puis réessayez.');
             return;
         }
-        if (!(new EleveModel($this->db))->softDeleteAdmin((int) $id)) {
+        $user = $this->session->get('user');
+        $actorUserId = is_array($user) && isset($user['id']) ? (int) $user['id'] : null;
+        if (!(new EleveModel($this->db))->softDeleteAdmin((int) $id, $actorUserId)) {
             $this->app->halt(404, 'Élève introuvable.');
             return;
         }

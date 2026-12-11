@@ -30,8 +30,8 @@
 | 5 | Modèle de données et base SQLite | En cours | 7/12/2026 |
 | 6 | Première entité de bout en bout (élèves) | Terminé | 7/12/2026 |
 | 7 | Authentification et rôles | Terminé | 6/12/2026 |
-| 8 | Maquettes et retours visuels | En cours | 7/12/2026 |
-| 9 | Jalon de fin de séance | À faire | 7/12/2026 |
+| 8 | Maquettes et retours visuels | Bloqué | 7/12/2026 |
+| 9 | Jalon de fin de séance | Terminé | 7/12/2026 |
 
 ---
 
@@ -129,13 +129,13 @@ Nous avons créé les tables des utilisateurs, élèves, professeurs, classes, m
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [x] | 7/12/2026 | ETU 2 |
-| Pagination | [x] | 7/12/2026 | ETU 2 |
-| Détail | [x] | 7/12/2026 | ETU 2 |
-| Page 404 pour un identifiant inexistant | [x] | 7/12/2026 | ETU 2 |
-| Formulaire de création avec validation côté serveur | [x] | 7/12/2026 | ETU 2 |
-| Modification | [x] | 7/12/2026 | ETU 2 |
-| Suppression avec confirmation | [x] | 7/12/2026 | ETU 2 |
+| Liste | [x] | 7/12/2026 | ETU004180 |
+| Pagination | [x] | 7/12/2026 | ETU004180 |
+| Détail | [x] | 7/12/2026 | ETU004180 |
+| Page 404 pour un identifiant inexistant | [x] | 7/12/2026 | ETU004180 |
+| Formulaire de création avec validation côté serveur | [x] | 7/12/2026 | ETU004180 |
+| Modification | [x] | 7/12/2026 | ETU004180 |
+| Suppression avec confirmation | [x] | 7/12/2026 | ETU004180 |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
@@ -147,11 +147,11 @@ La liste des élèves est paginée côté serveur par dix. La fiche détaillée 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [x] | 6/12/2026 | ETU 1 |
-| Connexion avec mot de passe haché | [x] | 6/12/2026 | ETU 1 |
-| Déconnexion | [x] | 6/12/2026 | ETU 1 |
-| Protection des pages selon le rôle | [x] | 6/12/2026 | ETU 1 |
-| Contrôle des droits sur chaque route | [x] | 7/12/2026 | ETU 1 |
+| Inscription | [x] | 6/12/2026 | ETU004304 |
+| Connexion avec mot de passe haché | [x] | 6/12/2026 | ETU004304 |
+| Déconnexion | [x] | 6/12/2026 | ETU004304 |
+| Protection des pages selon le rôle | [x] | 6/12/2026 | ETU004304 |
+| Contrôle des droits sur chaque route | [x] | 7/12/2026 | ETU004304 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
