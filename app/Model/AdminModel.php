@@ -49,11 +49,12 @@ final class AdminModel extends ActiveRecord
     }
 
     /** @return array<int, \flight\util\Collection|array<string, mixed>> */
-    public function getEleves(): array
+    public function getEleves(string $verification = 'all'): array
     {
         return $this->db->fetchAll(
             "SELECT e.id, e.utilisateur_id, e.matricule, e.nom, e.prenom, e.date_naissance,
-                    e.sexe, e.telephone, e.adresse, u.email,
+                    e.sexe, e.telephone, e.adresse, u.email, u.email_verifie, u.email_verifie_le,
+                    j.email_a_verifier AS email_en_attente,
                     (SELECT c.id FROM inscriptions ix JOIN classes c ON c.id = ix.classe_id
                      WHERE ix.eleve_id = e.id AND ix.statut IN ('inscrit','redoublant')
                        AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = ix.id AND t.retour_le IS NULL)
@@ -64,9 +65,22 @@ final class AdminModel extends ActiveRecord
                        AND NOT EXISTS (SELECT 1 FROM inscriptions_transferts t WHERE t.inscription_id = ix.id AND t.retour_le IS NULL)
                      ORDER BY ix.date_inscription DESC, ix.id DESC LIMIT 1) AS classe
              FROM eleves e JOIN utilisateurs u ON u.id = e.utilisateur_id
-             WHERE e.supprime_le IS NULL AND u.supprime_le IS NULL
+             LEFT JOIN jetons_verification_email j ON j.utilisateur_id = u.id
+             WHERE e.supprime_le IS NULL AND u.supprime_le IS NULL" . $this->verificationCondition($verification) . "
              ORDER BY e.nom, e.prenom"
         );
+    }
+
+    private function verificationCondition(string $verification): string
+    {
+        if ($verification === 'verified') {
+            return ' AND u.email_verifie = 1';
+        }
+        if ($verification === 'pending') {
+            return ' AND u.email_verifie = 0';
+        }
+
+        return '';
     }
 
     public function createClasse(int $anneeId, string $nom, ?string $niveau): void
@@ -128,18 +142,53 @@ final class AdminModel extends ActiveRecord
         $this->db->runQuery("UPDATE matieres SET supprime_le = datetime('now') WHERE id = ? AND supprime_le IS NULL", [$id]);
     }
 
-    public function updateEleve(int $id, string $email, string $nom, string $prenom, ?string $dateNaissance, ?string $sexe, ?string $telephone, ?string $adresse, int $classeId): void
+    /** @return array{email:string,token:string}|null Pending email change and raw verification token. */
+    public function updateEleve(int $id, string $email, string $nom, string $prenom, ?string $dateNaissance, ?string $sexe, ?string $telephone, ?string $adresse, int $classeId): ?array
     {
         $this->db->beginTransaction();
         try {
-            $row = $this->db->fetchRow('SELECT utilisateur_id FROM eleves WHERE id = ? AND supprime_le IS NULL', [$id]);
+            $row = $this->db->fetchRow(
+                'SELECT e.utilisateur_id, u.email, j.email_a_verifier FROM eleves e
+                 JOIN utilisateurs u ON u.id = e.utilisateur_id
+                 LEFT JOIN jetons_verification_email j ON j.utilisateur_id = u.id
+                 WHERE e.id = ? AND e.supprime_le IS NULL',
+                [$id]
+            );
             if ($row === null) {
                 throw new \RuntimeException('Élève introuvable.');
             }
             if ($classeId > 0 && $this->db->fetchRow('SELECT id FROM classes WHERE id = ?', [$classeId]) === null) {
                 throw new \RuntimeException('Classe introuvable.');
             }
-            $this->db->runQuery('UPDATE utilisateurs SET email = ? WHERE id = ?', [$email, (int) $row['utilisateur_id']]);
+            $emailChange = null;
+            if (strcasecmp((string) $row['email'], $email) !== 0) {
+                if ($this->db->fetchRow('SELECT id FROM utilisateurs WHERE email = ? AND id <> ?', [$email, (int) $row['utilisateur_id']]) !== null) {
+                    throw new \RuntimeException('Cette adresse e-mail est déjà utilisée.');
+                }
+                if ($this->db->fetchRow('SELECT utilisateur_id FROM jetons_verification_email WHERE email_a_verifier = ? AND utilisateur_id <> ?', [$email, (int) $row['utilisateur_id']]) !== null) {
+                    throw new \RuntimeException('Cette adresse e-mail est déjà en attente de vérification.');
+                }
+
+                $token = bin2hex(random_bytes(32));
+                $this->db->runQuery(
+                    'DELETE FROM jetons_verification_email WHERE utilisateur_id = ?', [(int) $row['utilisateur_id']]
+                );
+                $this->db->runQuery(
+                    'INSERT INTO jetons_verification_email (utilisateur_id, email_a_verifier, jeton_hash, expire_le)
+                     VALUES (?, ?, ?, ?)',
+                    [(int) $row['utilisateur_id'], $email, hash('sha256', $token), gmdate('Y-m-d H:i:s', time() + 86400)]
+                );
+                $emailChange = ['email' => $email, 'token' => $token];
+            } elseif (
+                !empty($row['email_a_verifier'])
+                && strcasecmp((string) $row['email_a_verifier'], (string) $row['email']) !== 0
+            ) {
+                // Reverting the form to the current address cancels a pending change.
+                $this->db->runQuery(
+                    'DELETE FROM jetons_verification_email WHERE utilisateur_id = ?',
+                    [(int) $row['utilisateur_id']]
+                );
+            }
             $this->db->runQuery(
                 'UPDATE eleves SET nom = ?, prenom = ?, date_naissance = ?, sexe = ?, telephone = ?, adresse = ? WHERE id = ?',
                 [$nom, $prenom, $dateNaissance, $sexe, $telephone, $adresse, $id]
@@ -170,6 +219,7 @@ final class AdminModel extends ActiveRecord
                 }
             }
             $this->db->commit();
+            return $emailChange;
         } catch (\Throwable $error) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();

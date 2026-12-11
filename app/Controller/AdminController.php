@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Model\AdminModel;
+use App\Utils\Config;
+use App\Utils\EmailVerificationMailer;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -14,23 +16,30 @@ final class AdminController
     private Engine $app;
     private SimplePdo $db;
     private Session $session;
+    private EmailVerificationMailer $verificationMailer;
 
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, ?Config $config = null)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->verificationMailer = new EmailVerificationMailer($config ?? new Config([]));
     }
 
     public function index(): void
     {
         $model = new AdminModel($this->db);
         $base = rtrim((string) $this->app->request()->base, '/');
+        $verification = (string) ($this->app->request()->query->verification ?? 'all');
+        if (!in_array($verification, ['verified', 'pending'], true)) {
+            $verification = 'all';
+        }
         $content = $this->app->view()->fetch('admin/gestion', [
             'annees' => $model->getAnnees(),
             'classes' => $model->getClasses(),
             'matieres' => $model->getMatieres(),
-            'eleves' => $model->getEleves(),
+            'eleves' => $model->getEleves($verification),
+            'verification' => $verification,
             'notice' => $this->noticeFromQuery(),
             'base' => $base,
             'csrf' => $this->csrf(),
@@ -126,7 +135,7 @@ final class AdminController
             $this->finish('error', 'Vérifiez le nom, le prénom, l’e-mail, la date de naissance et le sexe.'); return;
         }
         try {
-            (new AdminModel($this->db))->updateEleve((int) $id, $email, $nom, $prenom, $birth === '' ? null : $birth, $sexe === '' ? null : $sexe, $telephone === '' ? null : $telephone, $adresse === '' ? null : $adresse, $classeId);
+            $emailChange = (new AdminModel($this->db))->updateEleve((int) $id, $email, $nom, $prenom, $birth === '' ? null : $birth, $sexe === '' ? null : $sexe, $telephone === '' ? null : $telephone, $adresse === '' ? null : $adresse, $classeId);
         } catch (\PDOException $error) {
             $detail = strtolower($error->getMessage());
             if (strpos($detail, 'unique') !== false) {
@@ -140,7 +149,18 @@ final class AdminController
         } catch (\RuntimeException $error) {
             $this->finish('error', $error->getMessage()); return;
         }
-        $this->finish('success', 'Informations et classe de l’élève mises à jour.');
+        if ($emailChange === null) {
+            $this->finish('success', 'Informations et classe de l’élève mises à jour.');
+            return;
+        }
+
+        $sent = $this->verificationMailer->send($emailChange['email'], $emailChange['token']);
+        $this->finish(
+            $sent ? 'success' : 'error',
+            $sent
+                ? 'Les informations sont à jour. L’adresse actuelle reste active jusqu’à la confirmation de la nouvelle adresse.'
+                : 'Les autres informations sont à jour, mais l’adresse actuelle est conservée. L’envoi du lien à la nouvelle adresse a échoué.'
+        );
     }
 
     private function finish(string $type, string $message): void

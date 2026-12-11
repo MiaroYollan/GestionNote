@@ -26,6 +26,7 @@ CREATE TABLE utilisateurs (
                          REFERENCES roles(id) ON DELETE RESTRICT,
     actif                INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0,1)),
     email_verifie        INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0,1)),
+    email_verifie_le     TEXT,
     tentatives_echouees  INTEGER NOT NULL DEFAULT 0, -- limite de tentatives
     verrouille_jusqua    TEXT,                       -- blocage temporaire
     derniere_connexion   TEXT,
@@ -42,6 +43,16 @@ CREATE TABLE jetons_reinitialisation (
     jeton_hash      TEXT    NOT NULL UNIQUE,         -- on stocke le hash du jeton
     expire_le       TEXT    NOT NULL,                -- jeton toujours expirable
     utilise         INTEGER NOT NULL DEFAULT 0 CHECK (utilise IN (0,1)),
+    cree_le         TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE jetons_verification_email (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id  INTEGER NOT NULL UNIQUE
+                    REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    email_a_verifier TEXT    NOT NULL,
+    jeton_hash      TEXT    NOT NULL UNIQUE,
+    expire_le       TEXT    NOT NULL,
     cree_le         TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -227,10 +238,13 @@ CREATE TABLE notes (
 CREATE TABLE historique_notes (
     id                 INTEGER PRIMARY KEY AUTOINCREMENT,
     note_id            INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    action             TEXT    NOT NULL DEFAULT 'MODIFICATION',
     ancienne_valeur    REAL,
     nouvelle_valeur    REAL,
     ancien_absent      INTEGER,
     nouvel_absent      INTEGER,
+    ancien_statut      TEXT,
+    nouveau_statut     TEXT,
     modifie_par        INTEGER REFERENCES utilisateurs(id),
     modifie_le         TEXT NOT NULL DEFAULT (datetime('now')),
     motif              TEXT
@@ -317,10 +331,25 @@ AFTER UPDATE OF valeur, absent ON notes
 WHEN OLD.valeur IS NOT NEW.valeur OR OLD.absent IS NOT NEW.absent
 BEGIN
     INSERT INTO historique_notes
-        (note_id, ancienne_valeur, nouvelle_valeur, ancien_absent, nouvel_absent, modifie_par)
+        (note_id, action, ancienne_valeur, nouvelle_valeur, ancien_absent, nouvel_absent,
+         ancien_statut, nouveau_statut, modifie_par)
     VALUES
-        (OLD.id, OLD.valeur, NEW.valeur, OLD.absent, NEW.absent, NEW.modifie_par);
+        (OLD.id, 'MODIFICATION', OLD.valeur, NEW.valeur, OLD.absent, NEW.absent,
+         CASE WHEN OLD.absent = 1 THEN 'Absent' WHEN OLD.valeur IS NULL THEN 'Non noté' ELSE 'Noté' END,
+         CASE WHEN NEW.absent = 1 THEN 'Absent' WHEN NEW.valeur IS NULL THEN 'Non noté' ELSE 'Noté' END,
+         COALESCE(NEW.modifie_par, OLD.modifie_par, NEW.saisi_par));
     UPDATE notes SET modifie_le = datetime('now') WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER trg_notes_historique_insert
+AFTER INSERT ON notes
+BEGIN
+    INSERT INTO historique_notes
+        (note_id, action, nouvelle_valeur, nouvel_absent, ancien_statut, nouveau_statut, modifie_par)
+    VALUES
+        (NEW.id, 'CREATION', NEW.valeur, NEW.absent, 'Non noté',
+         CASE WHEN NEW.absent = 1 THEN 'Absent' WHEN NEW.valeur IS NULL THEN 'Non noté' ELSE 'Noté' END,
+         NEW.saisi_par);
 END;
 
 -- 7.4 Mise à jour automatique de modifie_le sur les utilisateurs

@@ -14,6 +14,9 @@ $value = static function (string $key, $default = '') use ($old, $eleve) {
     return $eleve === null ? $default : ($eleve[$key] ?? $default);
 };
 $creating = $mode === 'create';
+$emailValue = array_key_exists('email', $old)
+    ? $old['email']
+    : ($eleve !== null && !empty($eleve['email_en_attente']) ? $eleve['email_en_attente'] : $value('email'));
 $action = $creating ? $base . '/admin/eleves' : $base . '/admin/eleves/' . (int) $eleve['id'] . '/modifier';
 ?>
 <section class="panel">
@@ -23,7 +26,8 @@ $action = $creating ? $base . '/admin/eleves' : $base . '/admin/eleves/' . (int)
         <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
         <label class="list-filters__field"><span>Prénom</span><input name="prenom" value="<?= $e($value('prenom')) ?>" required maxlength="100"></label>
         <label class="list-filters__field"><span>Nom</span><input name="nom" value="<?= $e($value('nom')) ?>" required maxlength="100"></label>
-        <label class="list-filters__field"><span>E-mail</span><input type="email" name="email" value="<?= $e($value('email')) ?>" required maxlength="254"></label>
+        <label class="list-filters__field"><span>Nouvelle adresse e-mail</span><input type="email" name="email" value="<?= $e($emailValue) ?>" required maxlength="254"></label>
+        <?php if (!$creating): ?><p class="muted">La nouvelle adresse ne remplacera l’adresse actuelle qu’après confirmation du lien envoyé à cette adresse.</p><?php endif; ?>
         <label class="list-filters__field"><span>Date de naissance</span><input type="date" name="date_naissance" value="<?= $e($value('date_naissance')) ?>"></label>
         <label class="list-filters__field"><span>Sexe</span><select name="sexe"><option value="">Non renseigné</option><option value="F" <?= $value('sexe') === 'F' ? 'selected' : '' ?>>F</option><option value="M" <?= $value('sexe') === 'M' ? 'selected' : '' ?>>M</option></select></label>
         <label class="list-filters__field"><span>Téléphone</span><input name="telephone" value="<?= $e($value('telephone')) ?>" maxlength="30"></label>

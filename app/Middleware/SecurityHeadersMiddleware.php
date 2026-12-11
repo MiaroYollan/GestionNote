@@ -38,7 +38,9 @@ class SecurityHeadersMiddleware
 
         $csp = "default-src 'self'; "
             . "script-src 'self' 'nonce-{$nonce}' 'strict-dynamic'; "
-            . "style-src {$styleSrc}; "
+            . "style-src {$styleSrc} https://fonts.googleapis.com; "
+            . "font-src 'self' https://fonts.gstatic.com; "
+            . "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; "
             . "img-src 'self' data:;";
 
         $response = $this->app->response();

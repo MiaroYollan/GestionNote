@@ -1,9 +1,11 @@
 <?php
 /**
  * @var string|null $error
+ * @var string|null $success
  * @var string $csrf
  * @var array{email: string} $old
  * @var string $base_url
+ * @var string $csp_nonce
  */
 $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
@@ -36,6 +38,9 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
             <?php if ($error): ?>
                 <p class="auth-alert" role="alert">⚠ <?= $escape($error) ?></p>
             <?php endif; ?>
+            <?php if ($success): ?>
+                <p class="notice notice--success" role="status"><?= $escape($success) ?></p>
+            <?php endif; ?>
 
             <form class="auth-form" method="post" action="<?= $escape($base_url . 'login') ?>">
                 <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">
@@ -57,6 +62,6 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
             <p class="auth-switch">Pas de compte ? <a class="auth-link" href="<?= $escape($base_url . 'register') ?>">S'inscrire</a></p>
         </section>
     </main>
-    <script src="<?= $escape($base_url . 'assets/js/app.js') ?>" defer></script>
+    <script nonce="<?= $escape($csp_nonce) ?>" src="<?= $escape($base_url . 'assets/js/app.js') ?>" defer></script>
 </body>
 </html>
