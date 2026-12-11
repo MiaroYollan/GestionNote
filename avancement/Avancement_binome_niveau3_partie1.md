@@ -129,12 +129,12 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | refusé avec le message "Ce lien est invalide, expiré ou a déjà été utilisé." |
+| Jeton de réinitialisation déjà utilisé | Refusé | "Ce lien est invalide, expiré ou a déjà été utilisé." |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | "Si cette adresse est associée à un compte, utilisez le lien de démonstration ci-dessous." |
+| Plusieurs demandes rapprochées | Limite appliquée |  |
+| Accès au journal avec un compte non administrateur | Refus (403) | Visiteur non connecté redirigé vers `/login` ; si il n'est pas admin Erreur 403 Accès refusé |
+| Changement de statut non autorisé par un utilisateur | Refus |  |
 
 **Autres tests réalisés :** …
 
@@ -142,7 +142,7 @@ Pour que les personne malvaillante ne puisse pas intercepter le jeton et s'en se
 
 ## Étape 6 : Jalon de la partie 1
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
 - [ ] `schema.sql` et `seed.sql` à jour
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
