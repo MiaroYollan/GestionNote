@@ -124,13 +124,13 @@ ca affiche la page "Acccces-Refuse"
 
 - [x] Champ `deleted_at` présent sur les entités concernées
 - [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
+- [x] Les listes et les recherches ignorent les lignes supprimées
 - [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+On a utilise des foreign key, c'est le plus simple a utiliser 
 
 ---
 
@@ -139,11 +139,11 @@ ca affiche la page "Acccces-Refuse"
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
+| Chiffre d'affaires | [x] | 07/12/2026 | ETU 1, ETU 2 |
+| Commandes en attente | [x] | 07/12/2026 | ETU 2 |
+| Choix de la période | [x] | 07/12/2026 | ETU 2 |
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Totaux identiques à ceux des listes | [x] | 07/12/2026 | ETU 1 |
 
 **Type de graphique choisi et justification :** …
 
@@ -157,10 +157,10 @@ ca affiche la page "Acccces-Refuse"
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
+- [x] Modification du nom et de l'e-mail
 - [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
 **Résultat du test :** …
 
