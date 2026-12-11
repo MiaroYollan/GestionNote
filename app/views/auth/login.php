@@ -1,7 +1,6 @@
 <?php
 /**
  * @var string|null $error
- * @var string|null $success
  * @var string $csrf
  * @var array{email: string} $old
  * @var string $base_url
@@ -36,9 +35,6 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 
             <?php if ($error): ?>
                 <p class="auth-alert" role="alert">⚠ <?= $escape($error) ?></p>
-            <?php endif; ?>
-            <?php if ($success): ?>
-                <p class="auth-alert" role="status"><?= $escape($success) ?></p>
             <?php endif; ?>
 
             <form class="auth-form" method="post" action="<?= $escape($base_url . 'login') ?>">

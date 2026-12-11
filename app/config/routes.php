@@ -39,7 +39,7 @@ $router->group('', function (Router $router) use ($config, $app) {
     $router->get('/register',  [AuthController::class, 'showRegister']);
     $router->post('/register', [AuthController::class, 'register']);
     $router->get('/mot-de-passe-oublie', [AuthController::class, 'showPasswordResetRequest']);
-    $router->post('/mot-de-passe-oublie', [AuthController::class, 'requestPasswordReset']);
+    $router->post('/mot-de-passe-oublie', [AuthController::class, 'submitPasswordResetRequest']);
     $router->get('/reinitialiser-mot-de-passe/@token:[a-f0-9]{64}', [AuthController::class, 'showPasswordReset']);
     $router->post('/reinitialiser-mot-de-passe', [AuthController::class, 'resetPassword']);
 

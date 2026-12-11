@@ -42,7 +42,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
                 <p class="auth-alert" role="status"><?= $escape($message) ?></p>
             <?php endif; ?>
             <?php if ($resetLink): ?>
-                <p class="auth-switch">Environnement de démonstration : <a class="auth-link" href="<?= $escape($resetLink) ?>">ouvrir le formulaire de réinitialisation</a></p>
+                <p class="auth-switch"><a class="auth-link" href="<?= $escape($resetLink) ?>">Continuer vers le formulaire de réinitialisation</a></p>
             <?php endif; ?>
 
             <form class="auth-form" method="post" action="<?= $escape($base_url . 'mot-de-passe-oublie') ?>">
@@ -51,7 +51,7 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
                     <label for="email">E-mail</label>
                     <input id="email" type="email" name="email" value="<?= $escape($old['email']) ?>" autocomplete="email" required autofocus>
                 </div>
-                <button class="btn auth-submit" type="submit">Envoyer le lien</button>
+                <button class="btn auth-submit" type="submit">Envoyer la demande</button>
             </form>
 
             <p class="auth-switch"><a class="auth-link" href="<?= $escape($base_url . 'login') ?>">Retour à la connexion</a></p>
